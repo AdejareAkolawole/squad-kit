@@ -24,17 +24,37 @@ import {
 import { decodeState, buildShareUrl } from './utils/shareState';
 import type { SharePayload } from './utils/shareState';
 
+const SAVE_KEY = 'squadkit-save';
+
+function loadSaved() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return null;
+    return JSON.parse(raw);
+  } catch { return null; }
+}
+
+// Read once at module init so all lazy initialisers share the same object
+let _savedOnce: ReturnType<typeof loadSaved> | undefined;
+function getSaved() {
+  if (_savedOnce === undefined) _savedOnce = loadSaved();
+  return _savedOnce;
+}
+
 export default function LineupPage() {
-  const [teamName, setTeamName] = useState('MY SQUAD');
-  const [size, setSize] = useState(11);
-  const [formation, setFormation] = useState('4-4-2');
-  const [kitPrimary, setKitPrimary] = useState('#16a34a');
-  const [kitSecondary, setKitSecondary] = useState('#ffffff');
-  const [players, setPlayers] = useState<Player[]>(() => buildPlayers(11, '4-4-2'));
-  const [subs, setSubs] = useState<Player[]>([]);
+  const [teamName, setTeamName] = useState<string>(() => getSaved()?.teamName ?? 'MY SQUAD');
+  const [size, setSize] = useState<number>(() => getSaved()?.size ?? 11);
+  const [formation, setFormation] = useState<string>(() => getSaved()?.formation ?? '4-4-2');
+  const [kitPrimary, setKitPrimary] = useState<string>(() => getSaved()?.kitPrimary ?? '#16a34a');
+  const [kitSecondary, setKitSecondary] = useState<string>(() => getSaved()?.kitSecondary ?? '#ffffff');
+  const [players, setPlayers] = useState<Player[]>(() => {
+    const s = getSaved();
+    return s?.players ?? buildPlayers(s?.size ?? 11, s?.formation ?? '4-4-2');
+  });
+  const [subs, setSubs] = useState<Player[]>(() => getSaved()?.subs ?? []);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [selectedIsSub, setSelectedIsSub] = useState(false);
-  const [matchInfo, setMatchInfo] = useState<MatchInfo>({ opponent: '', date: '', venue: '' });
+  const [matchInfo, setMatchInfo] = useState<MatchInfo>(() => getSaved()?.matchInfo ?? { opponent: '', date: '', venue: '' });
   const [sidebarTab, setSidebarTab] = useState<'editor' | 'squad'>('editor');
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [mobileView, setMobileView] = useState<'pitch' | 'editor' | 'squad'>('pitch');
@@ -62,6 +82,13 @@ export default function LineupPage() {
     const seen = localStorage.getItem('squadkit-onboarded');
     if (!seen) setShowOnboarding(true);
   }, []);
+
+  // Auto-save whenever lineup changes
+  useEffect(() => {
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify({ teamName, size, formation, kitPrimary, kitSecondary, players, subs, matchInfo }));
+    } catch { /* storage full — silently ignore */ }
+  }, [teamName, size, formation, kitPrimary, kitSecondary, players, subs, matchInfo]);
 
   function finishOnboarding(name: string, primary: string, secondary: string) {
     setTeamName(name);
@@ -130,6 +157,8 @@ export default function LineupPage() {
   function confirmReset() {
     if (!confirm('Reset all player data?')) return;
     setPlayers(buildPlayers(size, formation));
+    setSubs([]);
+    setMatchInfo({ opponent: '', date: '', venue: '' });
     setSelectedId(null);
   }
 
