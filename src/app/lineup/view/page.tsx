@@ -110,6 +110,12 @@ function ViewLineup() {
             onMove={() => {}}
             onAddSub={() => {}}
             onRemoveSub={() => {}}
+            tactics={[]}
+            tacticsTool={null}
+            onAddTactic={() => {}}
+            onRemoveTactic={() => {}}
+            onClearTactics={() => {}}
+            onUndoTactic={() => {}}
           />
         </div>
         <div style={{ width: 280, borderLeft: '1px solid #e2e8e2', background: '#fff', overflowY: 'auto', flexShrink: 0 }}>

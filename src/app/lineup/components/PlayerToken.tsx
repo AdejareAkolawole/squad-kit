@@ -13,19 +13,17 @@ interface Props {
   onClick: () => void;
   onMove: (id: number, x: number, y: number) => void;
   benchMode?: boolean;
+  disabled?: boolean;
 }
 
-export default function PlayerToken({ player, selected, kitPrimary, kitSecondary, isGK, onClick, onMove, benchMode = false }: Props) {
+export default function PlayerToken({ player, selected, kitPrimary, kitSecondary, isGK, onClick, onMove, benchMode = false, disabled = false }: Props) {
   const roleShort = player.role?.split(' – ')[0] ?? '';
   const displayName = player.name || `P${player.id + 1}`;
   const dragRef = useRef({ dragging: false, startX: 0, startY: 0 });
   const tokenRef = useRef<HTMLDivElement>(null);
 
   function handlePointerDown(e: React.PointerEvent<HTMLDivElement>) {
-    if (benchMode) {
-      // bench tokens just fire click — no drag
-      return;
-    }
+    if (benchMode || disabled) return;
     e.stopPropagation();
     e.preventDefault();
 
@@ -111,11 +109,12 @@ export default function PlayerToken({ player, selected, kitPrimary, kitSecondary
         flexDirection: 'column',
         alignItems: 'center',
         gap: 3,
-        cursor: 'grab',
+        cursor: disabled ? 'default' : 'grab',
         zIndex: selected ? 20 : 10,
         userSelect: 'none',
         touchAction: 'none',
         willChange: 'left, top',
+        pointerEvents: disabled ? 'none' : undefined,
       }}
     >
       <JerseyBadge

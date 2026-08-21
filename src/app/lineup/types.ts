@@ -20,6 +20,15 @@ export interface FormationRow {
   y: number;
 }
 
+export type TacticStyle = 'run' | 'pass' | 'press' | 'dribble';
+
+export interface TacticArrow {
+  id: string;
+  x1: number; y1: number;  // start % (0-100)
+  x2: number; y2: number;  // end % (0-100)
+  style: TacticStyle;
+}
+
 export interface MatchInfo {
   opponent: string;
   date: string;

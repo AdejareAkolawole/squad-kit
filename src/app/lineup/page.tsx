@@ -1,7 +1,8 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Player, MatchInfo } from './types';
+import { Player, MatchInfo, TacticArrow, TacticStyle } from './types';
+import { TACTIC_STYLES } from './components/TacticsOverlay';
 import { FORMATIONS, buildPlayers } from './formations';
 import Pitch from './components/Pitch';
 import PlayerEditor from './components/PlayerEditor';
@@ -63,6 +64,8 @@ export default function LineupPage() {
   const [showShare, setShowShare] = useState(false);
   const [exportPreview, setExportPreview] = useState<string | null>(null);
   const [exportLoading, setExportLoading] = useState(false);
+  const [tactics, setTactics] = useState<TacticArrow[]>(() => getSaved()?.tactics ?? []);
+  const [tacticsTool, setTacticsTool] = useState<TacticStyle | null>(null);
 
   useEffect(() => {
     // Load lineup from URL share param
@@ -89,9 +92,9 @@ export default function LineupPage() {
   // Auto-save whenever lineup changes
   useEffect(() => {
     try {
-      localStorage.setItem(SAVE_KEY, JSON.stringify({ teamName, size, formation, kitPrimary, kitSecondary, players, subs, matchInfo }));
+      localStorage.setItem(SAVE_KEY, JSON.stringify({ teamName, size, formation, kitPrimary, kitSecondary, players, subs, matchInfo, tactics }));
     } catch { /* storage full — silently ignore */ }
-  }, [teamName, size, formation, kitPrimary, kitSecondary, players, subs, matchInfo]);
+  }, [teamName, size, formation, kitPrimary, kitSecondary, players, subs, matchInfo, tactics]);
 
   function finishOnboarding(name: string, primary: string, secondary: string) {
     setTeamName(name);
@@ -131,6 +134,7 @@ export default function LineupPage() {
   }
 
   function selectPlayer(id: number, isSub = false) {
+    if (tacticsTool) return; // ignore taps in tactics mode
     setSelectedId(id);
     setSelectedIsSub(isSub);
     setSidebarTab('editor');
@@ -161,6 +165,7 @@ export default function LineupPage() {
     if (!confirm('Reset all player data?')) return;
     setPlayers(buildPlayers(size, formation));
     setSubs([]);
+    setTactics([]);
     setMatchInfo({ opponent: '', date: '', venue: '' });
     setSelectedId(null);
   }
@@ -180,6 +185,11 @@ export default function LineupPage() {
       onError: () => { setExportLoading(false); alert('Export failed — try a screenshot.'); },
     });
   }
+
+  function addTactic(arrow: TacticArrow) { setTactics(prev => [...prev, arrow]); }
+  function removeTactic(id: string) { setTactics(prev => prev.filter(a => a.id !== id)); }
+  function clearTactics() { setTactics([]); }
+  function undoTactic() { setTactics(prev => prev.slice(0, -1)); }
 
   const sharePayload: SharePayload = { teamName, formation, size, kitPrimary, kitSecondary, players, subs };
 
@@ -487,7 +497,7 @@ export default function LineupPage() {
         <div style={{ display: 'flex', flex: 1, overflow: 'hidden', minHeight: 0, position: 'relative' }}>
 
           {/* Pitch */}
-          <div className="sq-pitch-wrap" style={{ flex: 1, minWidth: 0, overflow: 'hidden' }}>
+          <div className="sq-pitch-wrap" style={{ flex: 1, minWidth: 0, overflow: 'hidden', position: 'relative' }}>
             <Pitch
               players={players}
               subs={subs}
@@ -499,7 +509,72 @@ export default function LineupPage() {
               onMove={movePlayer}
               onAddSub={addSub}
               onRemoveSub={removeSub}
+              tactics={tactics}
+              tacticsTool={tacticsTool}
+              onAddTactic={addTactic}
+              onRemoveTactic={removeTactic}
+              onClearTactics={clearTactics}
+              onUndoTactic={undoTactic}
             />
+
+            {/* ── TACTICS TOOLBAR ── floating over pitch */}
+            <div style={{
+              position: 'absolute', top: 10, right: 10, zIndex: 60,
+              display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 6,
+            }}>
+              {/* Toggle button */}
+              <button
+                onClick={() => setTacticsTool(t => t ? null : 'run')}
+                style={{
+                  display: 'flex', alignItems: 'center', gap: 6,
+                  padding: '6px 12px', borderRadius: 20,
+                  background: tacticsTool ? '#16a34a' : 'rgba(0,0,0,.65)',
+                  backdropFilter: 'blur(8px)',
+                  border: `1.5px solid ${tacticsTool ? '#4ade80' : 'rgba(255,255,255,.2)'}`,
+                  color: '#fff', fontSize: 11, fontWeight: 700,
+                  cursor: 'pointer', fontFamily: 'inherit',
+                  boxShadow: '0 2px 12px rgba(0,0,0,.4)',
+                }}
+              >
+                ⚔️ {tacticsTool ? 'Done' : 'Tactics'}
+              </button>
+
+              {/* Tool picker */}
+              {tacticsTool && (
+                <div style={{
+                  background: 'rgba(0,0,0,.75)', backdropFilter: 'blur(12px)',
+                  border: '1px solid rgba(255,255,255,.15)',
+                  borderRadius: 12, padding: '8px 10px',
+                  display: 'flex', flexDirection: 'column', gap: 4,
+                  boxShadow: '0 4px 24px rgba(0,0,0,.5)',
+                }}>
+                  {(Object.entries(TACTIC_STYLES) as [TacticStyle, typeof TACTIC_STYLES[TacticStyle]][]).map(([key, s]) => (
+                    <button
+                      key={key}
+                      onClick={() => setTacticsTool(key)}
+                      style={{
+                        display: 'flex', alignItems: 'center', gap: 8,
+                        padding: '6px 10px', borderRadius: 8, border: 'none',
+                        background: tacticsTool === key ? 'rgba(255,255,255,.15)' : 'transparent',
+                        cursor: 'pointer', fontFamily: 'inherit', color: '#fff',
+                        fontSize: 12, fontWeight: tacticsTool === key ? 800 : 500,
+                        width: '100%', textAlign: 'left',
+                      }}
+                    >
+                      <span style={{ width: 26, height: 3, borderRadius: 2, display: 'inline-block', flexShrink: 0,
+                        border: s.dash !== 'none' ? `1.5px dashed ${s.color}` : 'none',
+                        background: s.dash !== 'none' ? 'transparent' : s.color,
+                      }} />
+                      {s.emoji} {s.label}
+                    </button>
+                  ))}
+                  <div style={{ borderTop: '1px solid rgba(255,255,255,.1)', marginTop: 4, paddingTop: 6, display: 'flex', gap: 6 }}>
+                    <button onClick={undoTactic} style={{ flex: 1, padding: '5px 0', borderRadius: 6, border: '1px solid rgba(255,255,255,.15)', background: 'transparent', color: 'rgba(255,255,255,.6)', fontSize: 11, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>↩ Undo</button>
+                    <button onClick={clearTactics} style={{ flex: 1, padding: '5px 0', borderRadius: 6, border: '1px solid rgba(239,68,68,.4)', background: 'rgba(239,68,68,.15)', color: '#f87171', fontSize: 11, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>Clear</button>
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
 
           {/* Desktop sidebar */}

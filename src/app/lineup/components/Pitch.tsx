@@ -1,7 +1,8 @@
 'use client';
 
-import { Player } from '../types';
+import { Player, TacticArrow, TacticStyle } from '../types';
 import PlayerToken from './PlayerToken';
+import TacticsOverlay from './TacticsOverlay';
 
 interface Props {
   players: Player[];
@@ -14,9 +15,16 @@ interface Props {
   onMove: (id: number, x: number, y: number) => void;
   onAddSub: () => void;
   onRemoveSub: (id: number) => void;
+  // Tactics
+  tactics: TacticArrow[];
+  tacticsTool: TacticStyle | null;
+  onAddTactic: (a: TacticArrow) => void;
+  onRemoveTactic: (id: string) => void;
+  onClearTactics: () => void;
+  onUndoTactic: () => void;
 }
 
-export default function Pitch({ players, subs, selectedId, formation, kitPrimary, kitSecondary, onSelect, onMove, onAddSub, onRemoveSub }: Props) {
+export default function Pitch({ players, subs, selectedId, formation, kitPrimary, kitSecondary, onSelect, onMove, onAddSub, onRemoveSub, tactics, tacticsTool, onAddTactic, onRemoveTactic, onClearTactics, onUndoTactic }: Props) {
   return (
     <div
       className="flex-1 flex items-center justify-center p-4 relative overflow-hidden"
@@ -102,10 +110,54 @@ export default function Pitch({ players, subs, selectedId, formation, kitPrimary
               kitPrimary={kitPrimary}
               kitSecondary={kitSecondary}
               isGK={p.id === 0}
-              onClick={() => onSelect(p.id)}
+              onClick={() => !tacticsTool && onSelect(p.id)}
               onMove={onMove}
+              disabled={!!tacticsTool}
             />
           ))}
+
+          {/* Tactics drawing overlay */}
+          {(tactics.length > 0 || tacticsTool) && (
+            tacticsTool ? (
+              <TacticsOverlay
+                arrows={tactics}
+                activeTool={tacticsTool}
+                onAdd={onAddTactic}
+                onRemove={onRemoveTactic}
+                onClear={onClearTactics}
+                onUndo={onUndoTactic}
+              />
+            ) : (
+              // Read-only — just render arrows, no draw interaction
+              <svg
+                viewBox="0 0 100 100"
+                preserveAspectRatio="none"
+                style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', zIndex: 15, pointerEvents: 'none' }}
+              >
+                <defs>
+                  {(['run','pass','press','dribble'] as const).map(key => {
+                    const colors: Record<string,string> = { run:'#fbbf24', pass:'#ffffff', press:'#ef4444', dribble:'#f97316' };
+                    return (
+                      <marker key={key} id={`ro-${key}`} markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto" markerUnits="strokeWidth">
+                        <path d="M0,0 L0,6 L6,3 z" fill={colors[key]} />
+                      </marker>
+                    );
+                  })}
+                </defs>
+                {tactics.map(a => {
+                  const mx=(a.x1+a.x2)/2, my=(a.y1+a.y2)/2, dx=a.x2-a.x1, dy=a.y2-a.y1, len=Math.sqrt(dx*dx+dy*dy)||1, off=len*0.22;
+                  const cx=mx+(-dy/len)*off, cy=my+(dx/len)*off;
+                  const colors: Record<string,string> = { run:'#fbbf24', pass:'#ffffff', press:'#ef4444', dribble:'#f97316' };
+                  const dashes: Record<string,string|undefined> = { run:undefined, pass:undefined, press:'4,3', dribble:'2,2' };
+                  return (
+                    <path key={a.id} d={`M ${a.x1} ${a.y1} Q ${cx} ${cy} ${a.x2} ${a.y2}`}
+                      fill="none" stroke={colors[a.style]} strokeWidth="2" strokeLinecap="round"
+                      strokeDasharray={dashes[a.style]} markerEnd={`url(#ro-${a.style})`} opacity={0.88} />
+                  );
+                })}
+              </svg>
+            )
+          )}
 
           {/* Formation watermark */}
           <div
