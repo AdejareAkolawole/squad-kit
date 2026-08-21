@@ -1,8 +1,8 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Player, MatchInfo, TacticArrow, TacticStyle } from './types';
-import { TACTIC_STYLES } from './components/TacticsOverlay';
+import { Player, MatchInfo, TacticArrow, TacticZone, TacticText, TacticTool, TacticStyle, TacticZoneStyle, TacticPhase, TacticPhaseData } from './types';
+import { ARROW_STYLES, ZONE_STYLES } from './components/TacticsOverlay';
 import { FORMATIONS, buildPlayers } from './formations';
 import Pitch from './components/Pitch';
 import PlayerEditor from './components/PlayerEditor';
@@ -64,8 +64,19 @@ export default function LineupPage() {
   const [showShare, setShowShare] = useState(false);
   const [exportPreview, setExportPreview] = useState<string | null>(null);
   const [exportLoading, setExportLoading] = useState(false);
-  const [tactics, setTactics] = useState<TacticArrow[]>(() => getSaved()?.tactics ?? []);
-  const [tacticsTool, setTacticsTool] = useState<TacticStyle | null>(null);
+  const emptyPhase = (): TacticPhaseData => ({ arrows: [], zones: [], texts: [] });
+  const [tacticPhases, setTacticPhases] = useState<Record<TacticPhase, TacticPhaseData>>(() => {
+    const saved = getSaved();
+    // Migrate old flat tactics array
+    if (saved?.tactics && !saved?.tacticPhases) {
+      return { attack: { arrows: saved.tactics, zones: [], texts: [] }, defend: emptyPhase(), transition: emptyPhase() };
+    }
+    return saved?.tacticPhases ?? { attack: emptyPhase(), defend: emptyPhase(), transition: emptyPhase() };
+  });
+  const [tacticPhase, setTacticPhase] = useState<TacticPhase>('attack');
+  const [tacticsTool, setTacticsTool] = useState<TacticTool | null>(null);
+  const [activeZoneStyle, setActiveZoneStyle] = useState<TacticZoneStyle>('press');
+  const [seqMode, setSeqMode] = useState(false);
 
   useEffect(() => {
     // Load lineup from URL share param
@@ -92,9 +103,9 @@ export default function LineupPage() {
   // Auto-save whenever lineup changes
   useEffect(() => {
     try {
-      localStorage.setItem(SAVE_KEY, JSON.stringify({ teamName, size, formation, kitPrimary, kitSecondary, players, subs, matchInfo, tactics }));
+      localStorage.setItem(SAVE_KEY, JSON.stringify({ teamName, size, formation, kitPrimary, kitSecondary, players, subs, matchInfo, tacticPhases }));
     } catch { /* storage full — silently ignore */ }
-  }, [teamName, size, formation, kitPrimary, kitSecondary, players, subs, matchInfo, tactics]);
+  }, [teamName, size, formation, kitPrimary, kitSecondary, players, subs, matchInfo, tacticPhases]);
 
   function finishOnboarding(name: string, primary: string, secondary: string) {
     setTeamName(name);
@@ -165,7 +176,7 @@ export default function LineupPage() {
     if (!confirm('Reset all player data?')) return;
     setPlayers(buildPlayers(size, formation));
     setSubs([]);
-    setTactics([]);
+    setTacticPhases({ attack: emptyPhase(), defend: emptyPhase(), transition: emptyPhase() });
     setMatchInfo({ opponent: '', date: '', venue: '' });
     setSelectedId(null);
   }
@@ -186,10 +197,29 @@ export default function LineupPage() {
     });
   }
 
-  function addTactic(arrow: TacticArrow) { setTactics(prev => [...prev, arrow]); }
-  function removeTactic(id: string) { setTactics(prev => prev.filter(a => a.id !== id)); }
-  function clearTactics() { setTactics([]); }
-  function undoTactic() { setTactics(prev => prev.slice(0, -1)); }
+  function updatePhase(fn: (p: TacticPhaseData) => TacticPhaseData) {
+    setTacticPhases(prev => ({ ...prev, [tacticPhase]: fn(prev[tacticPhase]) }));
+  }
+  function addArrow(a: TacticArrow)  { updatePhase(p => ({ ...p, arrows: [...p.arrows, a] })); }
+  function addZone(z: TacticZone)    { updatePhase(p => ({ ...p, zones:  [...p.zones,  z] })); }
+  function addText(t: TacticText)    { updatePhase(p => ({ ...p, texts:  [...p.texts,  t] })); }
+  function removeArrow(id: string)   { updatePhase(p => ({ ...p, arrows: p.arrows.filter(x => x.id !== id) })); }
+  function removeZone(id: string)    { updatePhase(p => ({ ...p, zones:  p.zones.filter(x => x.id !== id) })); }
+  function removeText(id: string)    { updatePhase(p => ({ ...p, texts:  p.texts.filter(x => x.id !== id) })); }
+  function clearPhase()              { updatePhase(() => emptyPhase()); }
+  function undoPhase()               { updatePhase(p => {
+    // Remove last added item across arrows/zones/texts
+    const allIds = [...p.arrows.map(x=>({kind:'arrow',id:x.id})),...p.zones.map(x=>({kind:'zone',id:x.id})),...p.texts.map(x=>({kind:'text',id:x.id}))];
+    if (!allIds.length) return p;
+    const last = allIds[allIds.length - 1];
+    return {
+      arrows: last.kind==='arrow' ? p.arrows.filter(x=>x.id!==last.id) : p.arrows,
+      zones:  last.kind==='zone'  ? p.zones.filter(x=>x.id!==last.id)  : p.zones,
+      texts:  last.kind==='text'  ? p.texts.filter(x=>x.id!==last.id)  : p.texts,
+    };
+  }); }
+  const currentPhase = tacticPhases[tacticPhase];
+  const nextSeq = currentPhase.arrows.filter(a => a.seq != null).length + 1;
 
   const sharePayload: SharePayload = { teamName, formation, size, kitPrimary, kitSecondary, players, subs };
 
@@ -499,78 +529,112 @@ export default function LineupPage() {
           {/* Pitch */}
           <div className="sq-pitch-wrap" style={{ flex: 1, minWidth: 0, overflow: 'hidden', position: 'relative' }}>
             <Pitch
-              players={players}
-              subs={subs}
-              selectedId={selectedId}
-              formation={formation}
-              kitPrimary={kitPrimary}
-              kitSecondary={kitSecondary}
-              onSelect={selectPlayer}
-              onMove={movePlayer}
-              onAddSub={addSub}
-              onRemoveSub={removeSub}
-              tactics={tactics}
-              tacticsTool={tacticsTool}
-              onAddTactic={addTactic}
-              onRemoveTactic={removeTactic}
-              onClearTactics={clearTactics}
-              onUndoTactic={undoTactic}
+              players={players} subs={subs} selectedId={selectedId}
+              formation={formation} kitPrimary={kitPrimary} kitSecondary={kitSecondary}
+              onSelect={selectPlayer} onMove={movePlayer} onAddSub={addSub} onRemoveSub={removeSub}
+              phaseData={currentPhase}
+              tacticsTool={tacticsTool} activeZoneStyle={activeZoneStyle}
+              seqMode={seqMode} nextSeq={nextSeq}
+              onAddArrow={addArrow} onAddZone={addZone} onAddText={addText}
+              onRemoveArrow={removeArrow} onRemoveZone={removeZone} onRemoveText={removeText}
             />
 
-            {/* ── TACTICS TOOLBAR ── floating over pitch */}
-            <div style={{
-              position: 'absolute', top: 10, right: 10, zIndex: 60,
-              display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 6,
-            }}>
-              {/* Toggle button */}
-              <button
-                onClick={() => setTacticsTool(t => t ? null : 'run')}
-                style={{
-                  display: 'flex', alignItems: 'center', gap: 6,
-                  padding: '6px 12px', borderRadius: 20,
-                  background: tacticsTool ? '#16a34a' : 'rgba(0,0,0,.65)',
-                  backdropFilter: 'blur(8px)',
-                  border: `1.5px solid ${tacticsTool ? '#4ade80' : 'rgba(255,255,255,.2)'}`,
-                  color: '#fff', fontSize: 11, fontWeight: 700,
-                  cursor: 'pointer', fontFamily: 'inherit',
-                  boxShadow: '0 2px 12px rgba(0,0,0,.4)',
-                }}
-              >
-                ⚔️ {tacticsTool ? 'Done' : 'Tactics'}
-              </button>
+            {/* ── TACTICS TOOLBAR ── */}
+            <div style={{ position: 'absolute', top: 10, right: 10, zIndex: 60, display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 6 }}>
+              {/* Toggle */}
+              <button onClick={() => setTacticsTool(t => t ? null : 'run')} style={{
+                display: 'flex', alignItems: 'center', gap: 6, padding: '6px 12px', borderRadius: 20,
+                background: tacticsTool ? '#16a34a' : 'rgba(0,0,0,.7)',
+                backdropFilter: 'blur(8px)',
+                border: `1.5px solid ${tacticsTool ? '#4ade80' : 'rgba(255,255,255,.22)'}`,
+                color: '#fff', fontSize: 11, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit',
+                boxShadow: '0 2px 12px rgba(0,0,0,.5)',
+              }}>⚔️ {tacticsTool ? 'Done' : 'Tactics'}</button>
 
-              {/* Tool picker */}
               {tacticsTool && (
                 <div style={{
-                  background: 'rgba(0,0,0,.75)', backdropFilter: 'blur(12px)',
-                  border: '1px solid rgba(255,255,255,.15)',
-                  borderRadius: 12, padding: '8px 10px',
-                  display: 'flex', flexDirection: 'column', gap: 4,
-                  boxShadow: '0 4px 24px rgba(0,0,0,.5)',
+                  background: 'rgba(5,15,10,.88)', backdropFilter: 'blur(16px)',
+                  border: '1px solid rgba(255,255,255,.12)', borderRadius: 14,
+                  padding: '10px', display: 'flex', flexDirection: 'column', gap: 6,
+                  boxShadow: '0 8px 32px rgba(0,0,0,.6)', minWidth: 160,
                 }}>
-                  {(Object.entries(TACTIC_STYLES) as [TacticStyle, typeof TACTIC_STYLES[TacticStyle]][]).map(([key, s]) => (
-                    <button
-                      key={key}
-                      onClick={() => setTacticsTool(key)}
-                      style={{
-                        display: 'flex', alignItems: 'center', gap: 8,
-                        padding: '6px 10px', borderRadius: 8, border: 'none',
-                        background: tacticsTool === key ? 'rgba(255,255,255,.15)' : 'transparent',
-                        cursor: 'pointer', fontFamily: 'inherit', color: '#fff',
-                        fontSize: 12, fontWeight: tacticsTool === key ? 800 : 500,
-                        width: '100%', textAlign: 'left',
-                      }}
-                    >
-                      <span style={{ width: 26, height: 3, borderRadius: 2, display: 'inline-block', flexShrink: 0,
-                        border: s.dash !== 'none' ? `1.5px dashed ${s.color}` : 'none',
-                        background: s.dash !== 'none' ? 'transparent' : s.color,
-                      }} />
+                  {/* Phase selector */}
+                  <div style={{ fontSize: 8, fontWeight: 800, letterSpacing: '.12em', textTransform: 'uppercase', color: 'rgba(255,255,255,.4)', marginBottom: 2 }}>Phase</div>
+                  <div style={{ display: 'flex', gap: 4 }}>
+                    {([['attack','⚽','#16a34a'],['defend','🛡️','#3b82f6'],['transition','⚡','#f97316']] as const).map(([ph, emoji, col]) => (
+                      <button key={ph} onClick={() => setTacticPhase(ph as TacticPhase)} style={{
+                        flex: 1, padding: '5px 2px', borderRadius: 7, border: `1.5px solid ${tacticPhase === ph ? col : 'rgba(255,255,255,.1)'}`,
+                        background: tacticPhase === ph ? `${col}22` : 'transparent',
+                        color: tacticPhase === ph ? col : 'rgba(255,255,255,.5)',
+                        fontSize: 10, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', textAlign: 'center',
+                      }}>{emoji}</button>
+                    ))}
+                  </div>
+
+                  {/* Arrow tools */}
+                  <div style={{ fontSize: 8, fontWeight: 800, letterSpacing: '.12em', textTransform: 'uppercase', color: 'rgba(255,255,255,.4)', marginTop: 2 }}>Arrows</div>
+                  {(Object.entries(ARROW_STYLES) as [TacticStyle, typeof ARROW_STYLES[TacticStyle]][]).map(([key, s]) => (
+                    <button key={key} onClick={() => setTacticsTool(key)} style={{
+                      display: 'flex', alignItems: 'center', gap: 8, padding: '6px 8px', borderRadius: 8,
+                      border: `1px solid ${tacticsTool === key ? s.color : 'transparent'}`,
+                      background: tacticsTool === key ? `${s.color}18` : 'transparent',
+                      cursor: 'pointer', fontFamily: 'inherit', color: '#fff',
+                      fontSize: 11, fontWeight: tacticsTool === key ? 800 : 400, width: '100%', textAlign: 'left',
+                    }}>
+                      <span style={{ width: 22, height: 2.5, borderRadius: 2, display: 'inline-block', flexShrink: 0, background: s.dash ? 'transparent' : s.color, border: s.dash ? `1.5px dashed ${s.color}` : 'none' }} />
                       {s.emoji} {s.label}
                     </button>
                   ))}
-                  <div style={{ borderTop: '1px solid rgba(255,255,255,.1)', marginTop: 4, paddingTop: 6, display: 'flex', gap: 6 }}>
-                    <button onClick={undoTactic} style={{ flex: 1, padding: '5px 0', borderRadius: 6, border: '1px solid rgba(255,255,255,.15)', background: 'transparent', color: 'rgba(255,255,255,.6)', fontSize: 11, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>↩ Undo</button>
-                    <button onClick={clearTactics} style={{ flex: 1, padding: '5px 0', borderRadius: 6, border: '1px solid rgba(239,68,68,.4)', background: 'rgba(239,68,68,.15)', color: '#f87171', fontSize: 11, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>Clear</button>
+
+                  {/* Zone tools */}
+                  <div style={{ fontSize: 8, fontWeight: 800, letterSpacing: '.12em', textTransform: 'uppercase', color: 'rgba(255,255,255,.4)', marginTop: 2 }}>Zones</div>
+                  <div style={{ display: 'flex', gap: 4 }}>
+                    {(['zone-circle', 'zone-rect'] as const).map(t => (
+                      <button key={t} onClick={() => setTacticsTool(t)} style={{
+                        flex: 1, padding: '6px 4px', borderRadius: 8,
+                        border: `1px solid ${tacticsTool === t ? '#fff' : 'rgba(255,255,255,.15)'}`,
+                        background: tacticsTool === t ? 'rgba(255,255,255,.12)' : 'transparent',
+                        color: '#fff', fontSize: 11, fontWeight: tacticsTool === t ? 800 : 400,
+                        cursor: 'pointer', fontFamily: 'inherit',
+                      }}>{t === 'zone-circle' ? '⬤ Circle' : '▬ Rect'}</button>
+                    ))}
+                  </div>
+                  {/* Zone color */}
+                  {(tacticsTool === 'zone-circle' || tacticsTool === 'zone-rect') && (
+                    <div style={{ display: 'flex', gap: 4 }}>
+                      {(Object.entries(ZONE_STYLES) as [TacticZoneStyle, typeof ZONE_STYLES[TacticZoneStyle]][]).map(([k, zs]) => (
+                        <button key={k} onClick={() => setActiveZoneStyle(k)} title={zs.label} style={{
+                          flex: 1, height: 18, borderRadius: 5,
+                          background: zs.fill, border: `2px solid ${activeZoneStyle === k ? zs.color : 'transparent'}`,
+                          cursor: 'pointer',
+                        }} />
+                      ))}
+                    </div>
+                  )}
+
+                  {/* Text tool */}
+                  <button onClick={() => setTacticsTool('text')} style={{
+                    padding: '6px 8px', borderRadius: 8,
+                    border: `1px solid ${tacticsTool === 'text' ? '#fff' : 'rgba(255,255,255,.15)'}`,
+                    background: tacticsTool === 'text' ? 'rgba(255,255,255,.12)' : 'transparent',
+                    color: '#fff', fontSize: 11, fontWeight: tacticsTool === 'text' ? 800 : 400,
+                    cursor: 'pointer', fontFamily: 'inherit', textAlign: 'left',
+                  }}>🔤 Text Label</button>
+
+                  {/* Sequence toggle */}
+                  <button onClick={() => setSeqMode(s => !s)} style={{
+                    padding: '6px 8px', borderRadius: 8,
+                    border: `1px solid ${seqMode ? '#fbbf24' : 'rgba(255,255,255,.15)'}`,
+                    background: seqMode ? 'rgba(251,191,36,.12)' : 'transparent',
+                    color: seqMode ? '#fbbf24' : 'rgba(255,255,255,.5)',
+                    fontSize: 11, fontWeight: seqMode ? 800 : 400,
+                    cursor: 'pointer', fontFamily: 'inherit', textAlign: 'left',
+                  }}>🔢 Number sequence {seqMode ? `(next: ${nextSeq})` : '(off)'}</button>
+
+                  {/* Undo / Clear */}
+                  <div style={{ display: 'flex', gap: 6, borderTop: '1px solid rgba(255,255,255,.08)', paddingTop: 8, marginTop: 2 }}>
+                    <button onClick={undoPhase} style={{ flex: 1, padding: '6px 0', borderRadius: 7, border: '1px solid rgba(255,255,255,.12)', background: 'transparent', color: 'rgba(255,255,255,.6)', fontSize: 11, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>↩ Undo</button>
+                    <button onClick={clearPhase} style={{ flex: 1, padding: '6px 0', borderRadius: 7, border: '1px solid rgba(239,68,68,.35)', background: 'rgba(239,68,68,.1)', color: '#f87171', fontSize: 11, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>🗑 Clear</button>
                   </div>
                 </div>
               )}

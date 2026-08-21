@@ -21,12 +21,38 @@ export interface FormationRow {
 }
 
 export type TacticStyle = 'run' | 'pass' | 'press' | 'dribble';
+export type TacticZoneStyle = 'press' | 'defend' | 'attack' | 'neutral';
+export type TacticTool = TacticStyle | 'zone-circle' | 'zone-rect' | 'text';
+export type TacticPhase = 'attack' | 'defend' | 'transition';
 
 export interface TacticArrow {
   id: string;
-  x1: number; y1: number;  // start % (0-100)
-  x2: number; y2: number;  // end % (0-100)
+  x1: number; y1: number;
+  x2: number; y2: number;
   style: TacticStyle;
+  seq?: number;
+  snapStartId?: number;
+  snapEndId?: number;
+}
+
+export interface TacticZone {
+  id: string;
+  shape: 'circle' | 'rect';
+  x: number; y: number; // % — center for circle, top-left for rect
+  w: number; h: number; // % dimensions (circle: w=h=diameter)
+  zoneStyle: TacticZoneStyle;
+}
+
+export interface TacticText {
+  id: string;
+  x: number; y: number;
+  text: string;
+}
+
+export interface TacticPhaseData {
+  arrows: TacticArrow[];
+  zones: TacticZone[];
+  texts: TacticText[];
 }
 
 export interface MatchInfo {
