@@ -1,5 +1,6 @@
 'use client';
 
+import { useRef } from 'react';
 import { Player } from '../types';
 import JerseyIcon from './JerseyIcon';
 
@@ -10,16 +11,59 @@ interface Props {
   kitSecondary: string;
   isGK: boolean;
   onClick: () => void;
+  onMove: (id: number, x: number, y: number) => void;
+  benchMode?: boolean;
 }
 
-export default function PlayerToken({ player, selected, kitPrimary, kitSecondary, isGK, onClick }: Props) {
+export default function PlayerToken({ player, selected, kitPrimary, kitSecondary, isGK, onClick, onMove, benchMode = false }: Props) {
   const roleShort = player.role?.split(' – ')[0] ?? '';
   const displayName = player.name || `P${player.id + 1}`;
+  const dragRef = useRef({ dragging: false, startX: 0, startY: 0 });
+
+  function handlePointerDown(e: React.PointerEvent<HTMLDivElement>) {
+    e.stopPropagation();
+    const el = e.currentTarget;
+    const pitch = el.closest('[data-pitch]') as HTMLElement | null;
+    if (!pitch) return;
+
+    dragRef.current = { dragging: false, startX: e.clientX, startY: e.clientY };
+    el.setPointerCapture(e.pointerId);
+
+    const rect = pitch.getBoundingClientRect();
+
+    function onMove2(e2: PointerEvent) {
+      const dx = Math.abs(e2.clientX - dragRef.current.startX);
+      const dy = Math.abs(e2.clientY - dragRef.current.startY);
+      if (!dragRef.current.dragging && (dx > 4 || dy > 4)) {
+        dragRef.current.dragging = true;
+      }
+      if (!dragRef.current.dragging) return;
+
+      const x = Math.max(6, Math.min(94, ((e2.clientX - rect.left) / rect.width) * 100));
+      const y = Math.max(4, Math.min(96, ((e2.clientY - rect.top) / rect.height) * 100));
+      onMove(player.id, x, y);
+    }
+
+    function onUp() {
+      el.removeEventListener('pointermove', onMove2 as EventListener);
+      el.removeEventListener('pointerup', onUp);
+      if (!dragRef.current.dragging) onClick();
+      dragRef.current.dragging = false;
+    }
+
+    el.addEventListener('pointermove', onMove2 as EventListener);
+    el.addEventListener('pointerup', onUp);
+  }
+
+  const jerseySize = benchMode ? 34 : 54;
 
   return (
     <div
-      onClick={onClick}
-      style={{
+      onPointerDown={handlePointerDown}
+      style={benchMode ? {
+        display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2,
+        cursor: 'pointer', userSelect: 'none',
+      } : {
         position: 'absolute',
         left: `${player.x}%`,
         top: `${player.y}%`,
@@ -46,7 +90,7 @@ export default function PlayerToken({ player, selected, kitPrimary, kitSecondary
             primary={kitPrimary}
             secondary={kitSecondary}
             number={player.number || player.id + 1}
-            size={54}
+            size={jerseySize}
             isGK={isGK}
           />
         </div>
@@ -106,7 +150,7 @@ export default function PlayerToken({ player, selected, kitPrimary, kitSecondary
       </div>
 
       {/* Name label */}
-      <div style={{
+      {!benchMode && <div style={{
         background: 'linear-gradient(135deg, rgba(0,0,0,.82) 0%, rgba(5,15,5,.88) 100%)',
         backdropFilter: 'blur(8px)',
         borderRadius: 5,
@@ -135,10 +179,10 @@ export default function PlayerToken({ player, selected, kitPrimary, kitSecondary
             {roleShort}
           </div>
         )}
-      </div>
+      </div>}
 
       {/* Stats pill */}
-      {(player.goals > 0 || player.assists > 0) && (
+      {!benchMode && (player.goals > 0 || player.assists > 0) && (
         <div style={{
           display: 'flex', gap: 3,
           fontSize: 8, fontWeight: 700,

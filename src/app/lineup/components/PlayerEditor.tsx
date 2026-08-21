@@ -173,6 +173,21 @@ export default function PlayerEditor({ player, kitPrimary, kitSecondary, onChang
           </div>
         </div>
 
+        {/* Bench toggle */}
+        <button
+          onClick={() => update({ onBench: !player.onBench })}
+          style={{
+            width: '100%', padding: '9px', borderRadius: 10,
+            border: `1.5px solid ${player.onBench ? '#16a34a' : '#e2e8e2'}`,
+            background: player.onBench ? 'rgba(22,163,74,.08)' : 'transparent',
+            color: player.onBench ? '#16a34a' : '#64748b',
+            fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit',
+            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
+          }}
+        >
+          {player.onBench ? '↑ Move to Pitch' : '↓ Move to Bench'}
+        </button>
+
         {/* Stats */}
         <div>
           <label className="flex items-center gap-1.5 mb-1.5" style={{ fontSize: 9, fontWeight: 700, letterSpacing: '.09em', textTransform: 'uppercase', color: '#64748b' }}>

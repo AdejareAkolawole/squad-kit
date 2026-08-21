@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
   title: 'SquadKit — Football Lineup Builder',
-  description: 'Build formations, set your squad, track goals & assists. Free football lineup builder.',
+  description: 'Build formations, set your squad, track goals & assists. Free football lineup builder by codewithadejare.',
 };
 
 export default function LineupLayout({ children }: { children: ReactNode }) {

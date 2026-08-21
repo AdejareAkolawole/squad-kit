@@ -88,7 +88,7 @@ export function buildPlayers(size: number, formation: string, existing?: Player[
             id, name: '', number: id + 1,
             role: defaultRole(lineIndex, rows.length),
             isCaptain: false, yellowCards: 0, redCard: false, isInjured: false,
-            goals: 0, assists: 0, x, y: row.y,
+            goals: 0, assists: 0, x, y: row.y, onBench: false,
           }
       );
       id++;

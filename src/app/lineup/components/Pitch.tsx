@@ -10,9 +10,10 @@ interface Props {
   kitPrimary: string;
   kitSecondary: string;
   onSelect: (id: number) => void;
+  onMove: (id: number, x: number, y: number) => void;
 }
 
-export default function Pitch({ players, selectedId, formation, kitPrimary, kitSecondary, onSelect }: Props) {
+export default function Pitch({ players, selectedId, formation, kitPrimary, kitSecondary, onSelect, onMove }: Props) {
   return (
     <div
       className="flex-1 flex items-center justify-center p-4 relative overflow-hidden"
@@ -22,8 +23,11 @@ export default function Pitch({ players, selectedId, formation, kitPrimary, kitS
       <div className="absolute inset-0 pointer-events-none"
         style={{ background: 'radial-gradient(ellipse 80% 60% at 50% 40%, rgba(80,200,100,.07) 0%, transparent 70%)' }} />
 
+      <style>{`
+        @media (max-width: 767px) { .sq-pitch-inner { max-height: 100% !important; padding: 2px !important; } }
+      `}</style>
       <div
-        className="relative h-full"
+        className="sq-pitch-inner relative h-full"
         style={{
           maxHeight: 660,
           aspectRatio: '68/105',
@@ -33,6 +37,7 @@ export default function Pitch({ players, selectedId, formation, kitPrimary, kitS
         {/* Pitch surface with alternating stripe pattern */}
         <div
           className="w-full h-full relative overflow-hidden"
+          data-pitch="true"
           style={{
             borderRadius: 3,
             border: '2px solid rgba(0,0,0,.3)',
@@ -106,8 +111,8 @@ export default function Pitch({ players, selectedId, formation, kitPrimary, kitS
             <path d="M67,104 Q65,104 65,102" fill="none" stroke="rgba(255,255,255,.65)" strokeWidth=".6" />
           </svg>
 
-          {/* Players */}
-          {players.map(p => (
+          {/* On-pitch players only */}
+          {players.filter(p => !p.onBench).map(p => (
             <PlayerToken
               key={p.id}
               player={p}
@@ -116,6 +121,7 @@ export default function Pitch({ players, selectedId, formation, kitPrimary, kitS
               kitSecondary={kitSecondary}
               isGK={p.id === 0}
               onClick={() => onSelect(p.id)}
+              onMove={onMove}
             />
           ))}
 
@@ -128,6 +134,36 @@ export default function Pitch({ players, selectedId, formation, kitPrimary, kitS
           </div>
         </div>
       </div>
+
+      {/* Bench strip */}
+      {players.some(p => p.onBench) && (
+        <div style={{
+          position: 'absolute', bottom: 12, left: '50%', transform: 'translateX(-50%)',
+          display: 'flex', alignItems: 'center', gap: 8,
+          background: 'rgba(0,0,0,.55)', backdropFilter: 'blur(8px)',
+          borderRadius: 12, padding: '6px 12px',
+          border: '1px solid rgba(255,255,255,.12)',
+          zIndex: 20,
+        }}>
+          <span style={{ fontSize: 9, fontWeight: 800, letterSpacing: '.12em', textTransform: 'uppercase', color: 'rgba(255,255,255,.5)', marginRight: 4 }}>BENCH</span>
+          {players.filter(p => p.onBench).map(p => (
+            <div key={p.id} onClick={() => onSelect(p.id)}
+              style={{ cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2,
+                filter: p.id === selectedId ? 'drop-shadow(0 0 6px rgba(22,163,74,.9))' : undefined }}>
+              <PlayerToken
+                player={p}
+                selected={p.id === selectedId}
+                kitPrimary={kitPrimary}
+                kitSecondary={kitSecondary}
+                isGK={p.id === 0}
+                onClick={() => onSelect(p.id)}
+                onMove={onMove}
+                benchMode
+              />
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

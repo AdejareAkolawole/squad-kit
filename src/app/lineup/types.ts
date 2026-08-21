@@ -11,6 +11,7 @@ export interface Player {
   assists: number;
   x: number; // % from left
   y: number; // % from top
+  onBench: boolean;
 }
 
 export interface FormationRow {
