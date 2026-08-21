@@ -1,27 +1,20 @@
-import type { Metadata } from "next";
-import { Plus_Jakarta_Sans } from "next/font/google";
-import "./globals.css";
-
-const font = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  display: "swap",
-  weight: ["400", "500", "600", "700", "800"],
-  variable: "--font-sans",
-});
+import type { Metadata } from 'next';
+import './globals.css';
 
 export const metadata: Metadata = {
-  title: "CB Store — Premium Shopping in Ireland",
-  description:
-    "CB Store — your go-to destination for electronics, fashion, home goods, and more. Delivered across Ireland. Pay in Euro.",
-  keywords: "CB Store, online shopping, Ireland, electronics, fashion, home goods",
+  title: 'SquadKit — Football Lineup Builder',
+  description: 'Build formations, set your squad, track goals & assists. Free football lineup builder by codewithadejare.',
+  icons: {
+    icon: 'data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⚽</text></svg>',
+  },
 };
 
 export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`h-full antialiased ${font.variable} ${font.className}`}>
-      <body className="min-h-full flex flex-col bg-white">{children}</body>
+    <html lang="en">
+      <body style={{ margin: 0, padding: 0 }}>{children}</body>
     </html>
   );
 }
