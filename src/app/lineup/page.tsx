@@ -8,6 +8,7 @@ import PlayerEditor from './components/PlayerEditor';
 import SquadList from './components/SquadList';
 import OnboardingModal from './components/OnboardingModal';
 import ShareModal from './components/ShareModal';
+import ExportPreview from './components/ExportPreview';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
   FootballIcon,
@@ -60,6 +61,8 @@ export default function LineupPage() {
   const [mobileView, setMobileView] = useState<'pitch' | 'editor' | 'squad'>('pitch');
   const [showMobileSettings, setShowMobileSettings] = useState(false);
   const [showShare, setShowShare] = useState(false);
+  const [exportPreview, setExportPreview] = useState<string | null>(null);
+  const [exportLoading, setExportLoading] = useState(false);
 
   useEffect(() => {
     // Load lineup from URL share param
@@ -167,8 +170,15 @@ export default function LineupPage() {
   const totalAssists = allPlayers.reduce((a, p) => a + (p.assists || 0), 0);
 
   async function handleExportPng() {
+    if (exportLoading) return;
+    setExportLoading(true);
     const { exportLineupPng } = await import('./utils/exportPng');
-    exportLineupPng({ teamName, formation });
+    exportLineupPng({
+      teamName,
+      formation,
+      onPreview: (dataUrl) => { setExportPreview(dataUrl); setExportLoading(false); },
+      onError: () => { setExportLoading(false); alert('Export failed — try a screenshot.'); },
+    });
   }
 
   const sharePayload: SharePayload = { teamName, formation, size, kitPrimary, kitSecondary, players, subs };
@@ -297,15 +307,15 @@ export default function LineupPage() {
             </div>
             {/* Export PNG */}
             <div style={{ padding: '0 6px', flexShrink: 0 }}>
-              <button onClick={handleExportPng} style={{
+              <button onClick={handleExportPng} disabled={exportLoading} style={{
                 display: 'flex', alignItems: 'center', gap: 5,
                 padding: '5px 12px', borderRadius: 7,
                 border: '1px solid #e2e8e2',
-                background: 'transparent', color: '#64748b',
-                fontSize: 11, fontWeight: 700, cursor: 'pointer',
+                background: 'transparent', color: exportLoading ? '#94a3b8' : '#64748b',
+                fontSize: 11, fontWeight: 700, cursor: exportLoading ? 'default' : 'pointer',
                 fontFamily: 'inherit',
               }}>
-                <HugeiconsIcon icon={ImageDownloadIcon} size={12} strokeWidth={2.5} /> Export PNG
+                <HugeiconsIcon icon={ImageDownloadIcon} size={12} strokeWidth={2.5} /> {exportLoading ? 'Exporting…' : 'Export PNG'}
               </button>
             </div>
             {/* Share */}
@@ -419,14 +429,14 @@ export default function LineupPage() {
             }}>
               <HugeiconsIcon icon={Share01Icon} size={13} strokeWidth={2.5} color="#fff" /> Share
             </button>
-            <button onClick={() => { setShowMobileSettings(false); handleExportPng(); }} style={{
+            <button onClick={() => { setShowMobileSettings(false); handleExportPng(); }} disabled={exportLoading} style={{
               flex: 1, padding: '10px', borderRadius: 8,
               border: '1px solid #e2e8e2',
-              background: '#f8faf8', color: '#0f172a',
-              fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit',
+              background: '#f8faf8', color: exportLoading ? '#94a3b8' : '#0f172a',
+              fontSize: 12, fontWeight: 700, cursor: exportLoading ? 'default' : 'pointer', fontFamily: 'inherit',
               display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
             }}>
-              <HugeiconsIcon icon={ImageDownloadIcon} size={13} strokeWidth={2.5} /> Export PNG
+              <HugeiconsIcon icon={ImageDownloadIcon} size={13} strokeWidth={2.5} /> {exportLoading ? 'Exporting…' : 'Export PNG'}
             </button>
           </div>
           {/* Reset + Done */}
@@ -617,6 +627,7 @@ export default function LineupPage() {
         </a>
 
         {showShare && <ShareModal payload={sharePayload} onClose={() => setShowShare(false)} />}
+        {exportPreview && <ExportPreview dataUrl={exportPreview} teamName={teamName} onClose={() => setExportPreview(null)} />}
         {showOnboarding && <OnboardingModal onDone={finishOnboarding} />}
       </div>
     </>
