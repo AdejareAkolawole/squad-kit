@@ -3,6 +3,7 @@
 import { Player } from '../types';
 import { ROLE_GROUPS } from '../formations';
 import JerseyIcon from './JerseyIcon';
+import { HugeiconsIcon } from '@hugeicons/react';
 import {
   User02Icon,
   FootballIcon,
@@ -11,7 +12,7 @@ import {
   Cancel01Icon,
   Target02Icon,
   GridViewIcon,
-} from 'hugeicons-react';
+} from '@hugeicons/core-free-icons';
 
 interface Props {
   player: Player | null;
@@ -25,7 +26,7 @@ export default function PlayerEditor({ player, kitPrimary, kitSecondary, onChang
     return (
       <div className="flex flex-col items-center justify-center h-full gap-4 px-8 text-center"
         style={{ color: '#64748b' }}>
-        <GridViewIcon size={48} strokeWidth={1.2} style={{ opacity: .3 }} />
+        <HugeiconsIcon icon={GridViewIcon} size={48} strokeWidth={1.2} style={{ opacity: .3 }} />
         <div>
           <p className="font-bold text-sm mb-1" style={{ color: '#94a3b8' }}>No player selected</p>
           <p className="text-xs leading-relaxed" style={{ color: '#64748b' }}>
@@ -86,7 +87,7 @@ export default function PlayerEditor({ player, kitPrimary, kitSecondary, onChang
         {/* Name */}
         <div>
           <label className="flex items-center gap-1.5 mb-1.5" style={{ fontSize: 9, fontWeight: 700, letterSpacing: '.09em', textTransform: 'uppercase', color: '#64748b' }}>
-            <User02Icon size={11} strokeWidth={2.5} /> Player Name
+            <HugeiconsIcon icon={User02Icon} size={11} strokeWidth={2.5} /> Player Name
           </label>
           <input
             className="w-full px-3 py-2 rounded-lg text-sm font-semibold transition-colors"
@@ -118,7 +119,7 @@ export default function PlayerEditor({ player, kitPrimary, kitSecondary, onChang
           </div>
           <div className="flex-1">
             <label className="flex items-center gap-1.5 mb-1.5" style={{ fontSize: 9, fontWeight: 700, letterSpacing: '.09em', textTransform: 'uppercase', color: '#64748b' }}>
-              <GridViewIcon size={11} strokeWidth={2.5} /> Position / Role
+              <HugeiconsIcon icon={GridViewIcon} size={11} strokeWidth={2.5} /> Position / Role
             </label>
             <select
               className="w-full px-3 py-2 rounded-lg text-sm font-semibold transition-colors"
@@ -145,14 +146,14 @@ export default function PlayerEditor({ player, kitPrimary, kitSecondary, onChang
               active={player.isCaptain}
               activeClass="cap"
               onClick={() => update({ isCaptain: !player.isCaptain })}
-              icon={<KnightShieldIcon size={14} strokeWidth={2} />}
+              icon={<HugeiconsIcon icon={KnightShieldIcon} size={14} strokeWidth={2} />}
               label="Captain"
             />
             <StatusBtn
               active={player.isInjured}
               activeClass="inj"
               onClick={() => update({ isInjured: !player.isInjured })}
-              icon={<Medicine01Icon size={14} strokeWidth={2} />}
+              icon={<HugeiconsIcon icon={Medicine01Icon} size={14} strokeWidth={2} />}
               label="Injured"
             />
             <StatusBtn
@@ -166,7 +167,7 @@ export default function PlayerEditor({ player, kitPrimary, kitSecondary, onChang
               active={player.redCard}
               activeClass="red"
               onClick={() => update({ redCard: !player.redCard })}
-              icon={<Cancel01Icon size={14} strokeWidth={2.5} />}
+              icon={<HugeiconsIcon icon={Cancel01Icon} size={14} strokeWidth={2.5} />}
               label="Red Card"
             />
           </div>
@@ -175,18 +176,18 @@ export default function PlayerEditor({ player, kitPrimary, kitSecondary, onChang
         {/* Stats */}
         <div>
           <label className="flex items-center gap-1.5 mb-1.5" style={{ fontSize: 9, fontWeight: 700, letterSpacing: '.09em', textTransform: 'uppercase', color: '#64748b' }}>
-            <FootballIcon size={11} strokeWidth={2.5} /> Match Stats
+            <HugeiconsIcon icon={FootballIcon} size={11} strokeWidth={2.5} /> Match Stats
           </label>
           <div className="flex gap-2">
             <StatBox
               label="Goals"
-              icon={<FootballIcon size={12} strokeWidth={2} />}
+              icon={<HugeiconsIcon icon={FootballIcon} size={12} strokeWidth={2} />}
               value={player.goals}
               onChange={v => update({ goals: v })}
             />
             <StatBox
               label="Assists"
-              icon={<Target02Icon size={12} strokeWidth={2} />}
+              icon={<HugeiconsIcon icon={Target02Icon} size={12} strokeWidth={2} />}
               value={player.assists}
               onChange={v => update({ assists: v })}
             />

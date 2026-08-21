@@ -118,7 +118,7 @@ export default function PlayerToken({ player, selected, kitPrimary, kitSecondary
       }}>
         <div style={{
           color: '#fff',
-          fontSize: 9,
+          fontSize: 11,
           fontWeight: 800,
           textTransform: 'uppercase',
           letterSpacing: '.5px',
@@ -127,7 +127,6 @@ export default function PlayerToken({ player, selected, kitPrimary, kitSecondary
           textOverflow: 'ellipsis',
           lineHeight: 1.3,
           fontFamily: "'Bebas Neue', system-ui",
-          fontSize: 11,
         }}>
           {displayName}{player.isCaptain ? <span style={{ color: '#4ade80' }}> ©</span> : null}
         </div>

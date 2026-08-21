@@ -46,7 +46,6 @@ export default function SquadList({ players, selectedId, kitPrimary, kitSecondar
                 cursor: 'pointer',
                 fontFamily: 'inherit',
                 border: 'none',
-                borderLeft: p.id === selectedId ? '2px solid #16a34a' : '2px solid transparent',
               }}
             >
               <div className="flex-shrink-0">

@@ -7,6 +7,7 @@ import Pitch from './components/Pitch';
 import PlayerEditor from './components/PlayerEditor';
 import SquadList from './components/SquadList';
 import OnboardingModal from './components/OnboardingModal';
+import { HugeiconsIcon } from '@hugeicons/react';
 import {
   FootballIcon,
   ArrowUpDownIcon,
@@ -15,7 +16,7 @@ import {
   Calendar04Icon,
   Location01Icon,
   User02Icon,
-} from 'hugeicons-react';
+} from '@hugeicons/core-free-icons';
 
 export default function LineupPage() {
   const [teamName, setTeamName] = useState('MY SQUAD');
@@ -110,7 +111,7 @@ export default function LineupPage() {
             boxShadow: '0 0 10px rgba(22,163,74,.4)',
             flexShrink: 0,
           }}>
-            <FootballIcon size={17} strokeWidth={2} color="#fff" />
+            <HugeiconsIcon icon={FootballIcon} size={17} strokeWidth={2} color="#fff" />
           </div>
           <div>
             <div style={{ fontFamily: "'Satoshi', system-ui", fontSize: 13, fontWeight: 900, color: '#0f172a', letterSpacing: -.3, lineHeight: 1 }}>
@@ -153,7 +154,7 @@ export default function LineupPage() {
           </div>
           {/* Formation */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '0 12px', borderRight: '1px solid #e2e8e2', height: '100%', flexShrink: 0 }}>
-            <ArrowUpDownIcon size={13} strokeWidth={2.5} color="#64748b" />
+            <HugeiconsIcon icon={ArrowUpDownIcon} size={13} strokeWidth={2.5} color="#64748b" />
             <span style={labelStyle}>Formation</span>
             <select style={{ ...selectStyle, fontWeight: 800, fontSize: 13 }} value={formation} onChange={e => changeFormation(e.target.value)}>
               {availableFormations.map(f => <option key={f} value={f}>{f}</option>)}
@@ -161,7 +162,7 @@ export default function LineupPage() {
           </div>
           {/* Kit */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '0 12px', borderRight: '1px solid #e2e8e2', height: '100%', flexShrink: 0 }}>
-            <PaintBoardIcon size={13} strokeWidth={2.5} color="#64748b" />
+            <HugeiconsIcon icon={PaintBoardIcon} size={13} strokeWidth={2.5} color="#64748b" />
             <span style={labelStyle}>Kit</span>
             <ColorSwatch color={kitPrimary} onChange={setKitPrimary} title="Primary" />
             <ColorSwatch color={kitSecondary} onChange={setKitSecondary} title="Secondary" />
@@ -180,7 +181,7 @@ export default function LineupPage() {
               onMouseEnter={e => { (e.currentTarget as HTMLElement).style.color = '#0f172a'; }}
               onMouseLeave={e => { (e.currentTarget as HTMLElement).style.color = '#64748b'; }}
             >
-              <Refresh01Icon size={12} strokeWidth={2.5} /> Reset
+              <HugeiconsIcon icon={Refresh01Icon} size={12} strokeWidth={2.5} /> Reset
             </button>
           </div>
         </div>
@@ -210,9 +211,9 @@ export default function LineupPage() {
           {/* Tabs */}
           <div style={{ display: 'flex', flexShrink: 0, borderBottom: '1px solid #e2e8e2' }}>
             <SidebarTab active={sidebarTab === 'editor'} onClick={() => setSidebarTab('editor')}
-              icon={<FootballIcon size={14} strokeWidth={2} />} label="Player" />
+              icon={<HugeiconsIcon icon={FootballIcon} size={14} strokeWidth={2} />} label="Player" />
             <SidebarTab active={sidebarTab === 'squad'} onClick={() => setSidebarTab('squad')}
-              icon={<User02Icon size={14} strokeWidth={2} />} label={`Squad (${players.length})`} />
+              icon={<HugeiconsIcon icon={User02Icon} size={14} strokeWidth={2} />} label={`Squad (${players.length})`} />
           </div>
 
           <div style={{ flex: 1, overflowY: 'auto', scrollbarWidth: 'thin', scrollbarColor: '#e2e8e2 transparent' }}>
@@ -235,13 +236,13 @@ export default function LineupPage() {
         padding: '0 20px',
         flexShrink: 0,
       }}>
-        <Calendar04Icon size={13} strokeWidth={2} color="#64748b" />
+        <HugeiconsIcon icon={Calendar04Icon} size={13} strokeWidth={2} color="#64748b" />
         <span style={labelStyle}>Matchday</span>
         <input style={mdInputStyle} placeholder="vs Opponent" value={matchInfo.opponent}
           onChange={e => setMatchInfo(m => ({ ...m, opponent: e.target.value }))} />
         <input type="date" style={{ ...mdInputStyle, width: 128 }} value={matchInfo.date}
           onChange={e => setMatchInfo(m => ({ ...m, date: e.target.value }))} />
-        <Location01Icon size={13} strokeWidth={2} color="#64748b" />
+        <HugeiconsIcon icon={Location01Icon} size={13} strokeWidth={2} color="#64748b" />
         <input style={mdInputStyle} placeholder="Venue" value={matchInfo.venue}
           onChange={e => setMatchInfo(m => ({ ...m, venue: e.target.value }))} />
         {(totalGoals > 0 || totalAssists > 0) && (
