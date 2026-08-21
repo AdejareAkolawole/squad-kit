@@ -168,15 +168,7 @@ export default function LineupPage() {
 
   async function handleExportPng() {
     const { exportLineupPng } = await import('./utils/exportPng');
-    exportLineupPng({
-      teamName,
-      formation,
-      kitPrimary,
-      kitSecondary,
-      players,
-      opponent: matchInfo.opponent,
-      date: matchInfo.date,
-    });
+    exportLineupPng({ teamName, formation });
   }
 
   const sharePayload: SharePayload = { teamName, formation, size, kitPrimary, kitSecondary, players, subs };

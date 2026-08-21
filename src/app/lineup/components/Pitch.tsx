@@ -21,6 +21,7 @@ export default function Pitch({ players, subs, selectedId, formation, kitPrimary
     <div
       className="flex-1 flex items-center justify-center p-4 relative overflow-hidden"
       style={{ background: '#1a3320' }}
+      data-export="pitch"
     >
       {/* Ambient stadium lighting */}
       <div className="absolute inset-0 pointer-events-none"
