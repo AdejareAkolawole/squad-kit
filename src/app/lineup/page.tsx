@@ -134,7 +134,7 @@ export default function LineupPage() {
           .sq-topbar-mobile { display: flex !important; }
           .sq-sidebar { display: none !important; }
           .sq-matchday { display: none !important; }
-          .sq-built-by { display: flex !important; }
+          .sq-built-by { display: none !important; }
 
           /* Show mobile-only elements */
           .sq-mobile-nav { display: flex !important; }
@@ -239,7 +239,7 @@ export default function LineupPage() {
           </div>
 
           {/* ── MOBILE topbar right side ── */}
-          <div className="sq-topbar-mobile" style={{ flex: 1, alignItems: 'center', gap: 8, padding: '0 12px' }}>
+          <div className="sq-topbar-mobile" style={{ flex: 1, alignItems: 'center', gap: 10, padding: '0 12px' }}>
             <input
               style={{
                 fontFamily: "'Satoshi', system-ui",
@@ -255,31 +255,31 @@ export default function LineupPage() {
               maxLength={18}
               placeholder="YOUR TEAM"
             />
-            {/* Formation badge */}
+            {/* Formation badge — read-only indicator */}
             <div style={{
-              padding: '4px 10px', borderRadius: 8,
+              padding: '4px 9px', borderRadius: 7,
               background: 'rgba(22,163,74,.1)',
               border: '1.5px solid rgba(22,163,74,.3)',
-              fontSize: 12, fontWeight: 800, color: '#16a34a',
-              whiteSpace: 'nowrap', letterSpacing: .2,
+              fontSize: 11, fontWeight: 900, color: '#16a34a',
+              whiteSpace: 'nowrap', letterSpacing: .2, flexShrink: 0,
             }}>
               {formation}
             </div>
-            {/* Kit swatches */}
-            <ColorSwatch color={kitPrimary} onChange={setKitPrimary} title="Primary" />
-            <ColorSwatch color={kitSecondary} onChange={setKitSecondary} title="Secondary" />
-            {/* Settings icon */}
+            {/* Settings button — labelled for clarity */}
             <button
               onClick={() => setShowMobileSettings(s => !s)}
               style={{
-                width: 34, height: 34, borderRadius: 9,
-                background: showMobileSettings ? 'rgba(22,163,74,.12)' : '#f8faf8',
+                height: 34, paddingLeft: 10, paddingRight: 12, borderRadius: 9,
+                background: showMobileSettings ? '#16a34a' : '#f8faf8',
                 border: `1.5px solid ${showMobileSettings ? '#16a34a' : '#e2e8e2'}`,
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                display: 'flex', alignItems: 'center', gap: 5,
                 cursor: 'pointer', flexShrink: 0,
+                color: showMobileSettings ? '#fff' : '#64748b',
+                fontSize: 11, fontWeight: 700, fontFamily: 'inherit',
               }}
             >
-              <HugeiconsIcon icon={Settings01Icon} size={16} strokeWidth={2} color={showMobileSettings ? '#16a34a' : '#64748b'} />
+              <HugeiconsIcon icon={Settings01Icon} size={14} strokeWidth={2} color={showMobileSettings ? '#fff' : '#64748b'} />
+              Settings
             </button>
           </div>
         </div>
@@ -312,7 +312,19 @@ export default function LineupPage() {
               </select>
             </div>
           </div>
-          {/* Reset */}
+          {/* Kit colours */}
+          <div style={{ background: '#fff', padding: '12px 16px', borderTop: '1px solid #e2e8e2', display: 'flex', alignItems: 'center', gap: 12 }}>
+            <span style={labelStyle}>Kit colours</span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <ColorSwatch color={kitPrimary} onChange={setKitPrimary} title="Primary" />
+              <span style={{ fontSize: 11, color: '#94a3b8' }}>Primary</span>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <ColorSwatch color={kitSecondary} onChange={setKitSecondary} title="Secondary" />
+              <span style={{ fontSize: 11, color: '#94a3b8' }}>Secondary</span>
+            </div>
+          </div>
+          {/* Reset + Done */}
           <div style={{ padding: '12px 16px', display: 'flex', gap: 10 }}>
             <button onClick={() => { confirmReset(); setShowMobileSettings(false); }} style={{
               flex: 1, padding: '10px', borderRadius: 8,
@@ -331,6 +343,20 @@ export default function LineupPage() {
             }}>
               Done
             </button>
+          </div>
+          {/* Built by — mobile only */}
+          <div style={{ borderTop: '1px solid #e2e8e2', padding: '10px 16px', display: 'flex', justifyContent: 'center' }}>
+            <a
+              href="https://adejareakolawle.click"
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{
+                fontSize: 11, fontWeight: 700, color: '#16a34a',
+                textDecoration: 'none', letterSpacing: '.04em',
+              }}
+            >
+              ⚡ Built by <span style={{ color: '#0f172a' }}>codewithadejare</span>
+            </a>
           </div>
         </div>
 
