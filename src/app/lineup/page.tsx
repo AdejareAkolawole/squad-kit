@@ -7,6 +7,7 @@ import Pitch from './components/Pitch';
 import PlayerEditor from './components/PlayerEditor';
 import SquadList from './components/SquadList';
 import OnboardingModal from './components/OnboardingModal';
+import ShareModal from './components/ShareModal';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
   FootballIcon,
@@ -17,7 +18,11 @@ import {
   Location01Icon,
   User02Icon,
   Settings01Icon,
+  Share01Icon,
+  ImageDownloadIcon,
 } from '@hugeicons/core-free-icons';
+import { decodeState, buildShareUrl } from './utils/shareState';
+import type { SharePayload } from './utils/shareState';
 
 export default function LineupPage() {
   const [teamName, setTeamName] = useState('MY SQUAD');
@@ -34,8 +39,26 @@ export default function LineupPage() {
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [mobileView, setMobileView] = useState<'pitch' | 'editor' | 'squad'>('pitch');
   const [showMobileSettings, setShowMobileSettings] = useState(false);
+  const [showShare, setShowShare] = useState(false);
 
   useEffect(() => {
+    // Load lineup from URL share param
+    const params = new URLSearchParams(window.location.search);
+    const s = params.get('s');
+    if (s) {
+      const decoded = decodeState(s);
+      if (decoded) {
+        setTeamName(decoded.teamName);
+        setFormation(decoded.formation);
+        setSize(decoded.size);
+        setKitPrimary(decoded.kitPrimary);
+        setKitSecondary(decoded.kitSecondary);
+        setPlayers(decoded.players);
+        setSubs(decoded.subs);
+        localStorage.setItem('squadkit-onboarded', '1');
+        return;
+      }
+    }
     const seen = localStorage.getItem('squadkit-onboarded');
     if (!seen) setShowOnboarding(true);
   }, []);
@@ -113,6 +136,21 @@ export default function LineupPage() {
   const allPlayers = [...players, ...subs];
   const totalGoals = allPlayers.reduce((a, p) => a + (p.goals || 0), 0);
   const totalAssists = allPlayers.reduce((a, p) => a + (p.assists || 0), 0);
+
+  async function handleExportPng() {
+    const { exportLineupPng } = await import('./utils/exportPng');
+    exportLineupPng({
+      teamName,
+      formation,
+      kitPrimary,
+      kitSecondary,
+      players,
+      opponent: matchInfo.opponent,
+      date: matchInfo.date,
+    });
+  }
+
+  const sharePayload: SharePayload = { teamName, formation, size, kitPrimary, kitSecondary, players, subs };
 
   return (
     <>
@@ -236,6 +274,32 @@ export default function LineupPage() {
                 <HugeiconsIcon icon={Refresh01Icon} size={12} strokeWidth={2.5} /> Reset
               </button>
             </div>
+            {/* Export PNG */}
+            <div style={{ padding: '0 6px', flexShrink: 0 }}>
+              <button onClick={handleExportPng} style={{
+                display: 'flex', alignItems: 'center', gap: 5,
+                padding: '5px 12px', borderRadius: 7,
+                border: '1px solid #e2e8e2',
+                background: 'transparent', color: '#64748b',
+                fontSize: 11, fontWeight: 700, cursor: 'pointer',
+                fontFamily: 'inherit',
+              }}>
+                <HugeiconsIcon icon={ImageDownloadIcon} size={12} strokeWidth={2.5} /> Export PNG
+              </button>
+            </div>
+            {/* Share */}
+            <div style={{ padding: '0 12px 0 0', flexShrink: 0 }}>
+              <button onClick={() => setShowShare(true)} style={{
+                display: 'flex', alignItems: 'center', gap: 5,
+                padding: '5px 14px', borderRadius: 7,
+                border: 'none',
+                background: '#16a34a', color: '#fff',
+                fontSize: 11, fontWeight: 700, cursor: 'pointer',
+                fontFamily: 'inherit',
+              }}>
+                <HugeiconsIcon icon={Share01Icon} size={12} strokeWidth={2.5} color="#fff" /> Share
+              </button>
+            </div>
           </div>
 
           {/* ── MOBILE topbar right side ── */}
@@ -324,8 +388,28 @@ export default function LineupPage() {
               <span style={{ fontSize: 11, color: '#94a3b8' }}>Secondary</span>
             </div>
           </div>
+          {/* Share + Export row */}
+          <div style={{ padding: '0 16px 0', display: 'flex', gap: 10, borderTop: '1px solid #e2e8e2', paddingTop: 12 }}>
+            <button onClick={() => { setShowMobileSettings(false); setShowShare(true); }} style={{
+              flex: 1, padding: '10px', borderRadius: 8,
+              background: '#16a34a', color: '#fff', border: 'none',
+              fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit',
+              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
+            }}>
+              <HugeiconsIcon icon={Share01Icon} size={13} strokeWidth={2.5} color="#fff" /> Share
+            </button>
+            <button onClick={() => { setShowMobileSettings(false); handleExportPng(); }} style={{
+              flex: 1, padding: '10px', borderRadius: 8,
+              border: '1px solid #e2e8e2',
+              background: '#f8faf8', color: '#0f172a',
+              fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit',
+              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
+            }}>
+              <HugeiconsIcon icon={ImageDownloadIcon} size={13} strokeWidth={2.5} /> Export PNG
+            </button>
+          </div>
           {/* Reset + Done */}
-          <div style={{ padding: '12px 16px', display: 'flex', gap: 10 }}>
+          <div style={{ padding: '10px 16px', display: 'flex', gap: 10 }}>
             <button onClick={() => { confirmReset(); setShowMobileSettings(false); }} style={{
               flex: 1, padding: '10px', borderRadius: 8,
               border: '1px solid #e2e8e2',
@@ -337,7 +421,7 @@ export default function LineupPage() {
             </button>
             <button onClick={() => setShowMobileSettings(false)} style={{
               flex: 1, padding: '10px', borderRadius: 8,
-              background: '#16a34a', color: '#fff',
+              background: '#0f172a', color: '#fff',
               border: 'none',
               fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit',
             }}>
@@ -511,6 +595,7 @@ export default function LineupPage() {
           ⚡ Built by <span style={{ color: '#0f172a' }}>codewithadejare</span>
         </a>
 
+        {showShare && <ShareModal payload={sharePayload} onClose={() => setShowShare(false)} />}
         {showOnboarding && <OnboardingModal onDone={finishOnboarding} />}
       </div>
     </>
