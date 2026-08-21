@@ -110,7 +110,7 @@ export default function LineupPage() {
           .sq-topbar-mobile { display: flex !important; }
           .sq-sidebar { display: none !important; }
           .sq-matchday { display: none !important; }
-          .sq-built-by { display: none !important; }
+          .sq-built-by { display: flex !important; }
 
           /* Show mobile-only elements */
           .sq-mobile-nav { display: flex !important; }
