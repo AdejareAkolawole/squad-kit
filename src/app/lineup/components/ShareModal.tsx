@@ -49,7 +49,7 @@ export default function ShareModal({ payload, onClose }: Props) {
 
   function openCode() {
     const c = codeInput.trim().toUpperCase();
-    if (c.length < 4) return;
+    if (c.length < 3) return;
     window.open(`/lineup/view?code=${c}`, '_blank');
   }
 
@@ -141,7 +141,7 @@ export default function ShareModal({ payload, onClose }: Props) {
               placeholder="Enter code…"
               value={codeInput}
               onChange={e => setCodeInput(e.target.value.toUpperCase())}
-              maxLength={6}
+              maxLength={12}
               style={{
                 flex: 1, padding: '10px 12px', borderRadius: 8, border: '1.5px solid #e2e8e2',
                 fontSize: 16, fontWeight: 800, letterSpacing: 5, textTransform: 'uppercase',
