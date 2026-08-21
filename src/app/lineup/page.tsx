@@ -26,7 +26,9 @@ export default function LineupPage() {
   const [kitPrimary, setKitPrimary] = useState('#16a34a');
   const [kitSecondary, setKitSecondary] = useState('#ffffff');
   const [players, setPlayers] = useState<Player[]>(() => buildPlayers(11, '4-4-2'));
+  const [subs, setSubs] = useState<Player[]>([]);
   const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [selectedIsSub, setSelectedIsSub] = useState(false);
   const [matchInfo, setMatchInfo] = useState<MatchInfo>({ opponent: '', date: '', venue: '' });
   const [sidebarTab, setSidebarTab] = useState<'editor' | 'squad'>('editor');
   const [showOnboarding, setShowOnboarding] = useState(false);
@@ -46,7 +48,9 @@ export default function LineupPage() {
     localStorage.setItem('squadkit-onboarded', '1');
   }
 
-  const selectedPlayer = players.find(p => p.id === selectedId) ?? null;
+  const selectedPlayer = selectedIsSub
+    ? subs.find(p => p.id === selectedId) ?? null
+    : players.find(p => p.id === selectedId) ?? null;
   const availableFormations = Object.keys(FORMATIONS[size]);
 
   function changeSize(newSize: number) {
@@ -64,17 +68,36 @@ export default function LineupPage() {
   }
 
   function updatePlayer(updated: Player) {
-    if (updated.isCaptain && !players.find(p => p.id === updated.id)?.isCaptain) {
+    if (updated.isSub) {
+      setSubs(prev => prev.map(p => p.id === updated.id ? updated : p));
+    } else if (updated.isCaptain && !players.find(p => p.id === updated.id)?.isCaptain) {
       setPlayers(prev => prev.map(p => p.id === updated.id ? updated : { ...p, isCaptain: false }));
     } else {
       setPlayers(prev => prev.map(p => p.id === updated.id ? updated : p));
     }
   }
 
-  function selectPlayer(id: number) {
+  function selectPlayer(id: number, isSub = false) {
     setSelectedId(id);
+    setSelectedIsSub(isSub);
     setSidebarTab('editor');
     setMobileView('editor');
+  }
+
+  function addSub() {
+    if (subs.length >= 9) return;
+    const subId = 1000 + subs.length;
+    setSubs(prev => [...prev, {
+      id: subId, name: '', number: players.length + subs.length + 1,
+      role: 'ST – Striker', isCaptain: false, yellowCards: 0,
+      redCard: false, isInjured: false, goals: 0, assists: 0,
+      x: 50, y: 50, onBench: true, isSub: true,
+    }]);
+  }
+
+  function removeSub(id: number) {
+    setSubs(prev => prev.filter(p => p.id !== id));
+    if (selectedId === id) setSelectedId(null);
   }
 
   function movePlayer(id: number, x: number, y: number) {
@@ -87,8 +110,9 @@ export default function LineupPage() {
     setSelectedId(null);
   }
 
-  const totalGoals = players.reduce((a, p) => a + (p.goals || 0), 0);
-  const totalAssists = players.reduce((a, p) => a + (p.assists || 0), 0);
+  const allPlayers = [...players, ...subs];
+  const totalGoals = allPlayers.reduce((a, p) => a + (p.goals || 0), 0);
+  const totalAssists = allPlayers.reduce((a, p) => a + (p.assists || 0), 0);
 
   return (
     <>
@@ -325,12 +349,15 @@ export default function LineupPage() {
           <div className="sq-pitch-wrap" style={{ flex: 1, minWidth: 0, overflow: 'hidden' }}>
             <Pitch
               players={players}
+              subs={subs}
               selectedId={selectedId}
               formation={formation}
               kitPrimary={kitPrimary}
               kitSecondary={kitSecondary}
               onSelect={selectPlayer}
               onMove={movePlayer}
+              onAddSub={addSub}
+              onRemoveSub={removeSub}
             />
           </div>
 
@@ -346,12 +373,12 @@ export default function LineupPage() {
               <SidebarTab active={sidebarTab === 'editor'} onClick={() => setSidebarTab('editor')}
                 icon={<HugeiconsIcon icon={FootballIcon} size={14} strokeWidth={2} />} label="Player" />
               <SidebarTab active={sidebarTab === 'squad'} onClick={() => setSidebarTab('squad')}
-                icon={<HugeiconsIcon icon={User02Icon} size={14} strokeWidth={2} />} label={`Squad (${players.length})`} />
+                icon={<HugeiconsIcon icon={User02Icon} size={14} strokeWidth={2} />} label={`Squad (${players.length + subs.length})`} />
             </div>
             <div style={{ flex: 1, overflowY: 'auto', scrollbarWidth: 'thin', scrollbarColor: '#e2e8e2 transparent' }}>
               {sidebarTab === 'editor'
                 ? <PlayerEditor player={selectedPlayer} kitPrimary={kitPrimary} kitSecondary={kitSecondary} onChange={updatePlayer} />
-                : <SquadList players={players} selectedId={selectedId} kitPrimary={kitPrimary} kitSecondary={kitSecondary} onSelect={selectPlayer} />
+                : <SquadList players={players} subs={subs} selectedId={selectedId} kitPrimary={kitPrimary} kitSecondary={kitSecondary} onSelect={selectPlayer} onRemoveSub={removeSub} />
               }
             </div>
           </div>
@@ -362,12 +389,12 @@ export default function LineupPage() {
               <SidebarTab active={mobileView === 'editor'} onClick={() => setMobileView('editor')}
                 icon={<HugeiconsIcon icon={FootballIcon} size={14} strokeWidth={2} />} label="Player" />
               <SidebarTab active={mobileView === 'squad'} onClick={() => setMobileView('squad')}
-                icon={<HugeiconsIcon icon={User02Icon} size={14} strokeWidth={2} />} label={`Squad (${players.length})`} />
+                icon={<HugeiconsIcon icon={User02Icon} size={14} strokeWidth={2} />} label={`Squad (${players.length + subs.length})`} />
             </div>
             <div style={{ flex: 1, overflowY: 'auto' }}>
               {mobileView === 'editor'
                 ? <PlayerEditor player={selectedPlayer} kitPrimary={kitPrimary} kitSecondary={kitSecondary} onChange={updatePlayer} />
-                : <SquadList players={players} selectedId={selectedId} kitPrimary={kitPrimary} kitSecondary={kitSecondary} onSelect={(id) => { setSelectedId(id); setMobileView('editor'); }} />
+                : <SquadList players={players} subs={subs} selectedId={selectedId} kitPrimary={kitPrimary} kitSecondary={kitSecondary} onSelect={(id, isSub) => { selectPlayer(id, isSub); }} onRemoveSub={removeSub} />
               }
             </div>
           </div>

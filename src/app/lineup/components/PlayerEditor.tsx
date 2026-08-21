@@ -1,7 +1,8 @@
 'use client';
 
+import { useState } from 'react';
 import { Player } from '../types';
-import { ROLE_GROUPS } from '../formations';
+import { ROLE_GROUPS, ROLE_DESCRIPTIONS } from '../formations';
 import JerseyIcon from './JerseyIcon';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
@@ -209,6 +210,9 @@ export default function PlayerEditor({ player, kitPrimary, kitSecondary, onChang
           </div>
         </div>
 
+        {/* Role Guide */}
+        {player.role && <RoleGuide role={player.role} />}
+
       </div>
     </div>
   );
@@ -265,6 +269,70 @@ function StatBox({ label, icon, value, onChange }: {
           +
         </button>
       </div>
+    </div>
+  );
+}
+
+function RoleGuide({ role }: { role: string }) {
+  const [open, setOpen] = useState(false);
+  const desc = ROLE_DESCRIPTIONS[role];
+  if (!desc) return null;
+
+  return (
+    <div style={{ borderRadius: 10, overflow: 'hidden', border: '1.5px solid rgba(22,163,74,.25)', background: 'rgba(22,163,74,.04)' }}>
+      {/* Header — always visible */}
+      <button
+        onClick={() => setOpen(o => !o)}
+        style={{
+          width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+          padding: '10px 14px', background: 'transparent', border: 'none',
+          cursor: 'pointer', fontFamily: 'inherit', textAlign: 'left',
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <span style={{ fontSize: 18 }}>{desc.emoji}</span>
+          <div>
+            <div style={{ fontSize: 10, fontWeight: 800, color: '#16a34a', letterSpacing: '.06em', textTransform: 'uppercase' }}>
+              Role Guide
+            </div>
+            <div style={{ fontSize: 11, fontWeight: 600, color: '#0f172a' }}>{role.split(' – ').slice(1).join(' ')}</div>
+          </div>
+        </div>
+        <span style={{ fontSize: 14, color: '#16a34a', fontWeight: 700, transition: 'transform .2s', display: 'inline-block', transform: open ? 'rotate(180deg)' : 'rotate(0deg)' }}>▾</span>
+      </button>
+
+      {/* Expanded content */}
+      {open && (
+        <div style={{ padding: '0 14px 14px', display: 'flex', flexDirection: 'column', gap: 10 }}>
+          {/* Headline */}
+          <p style={{ fontSize: 12, fontWeight: 700, color: '#0f172a', lineHeight: 1.5, margin: 0, borderTop: '1px solid rgba(22,163,74,.2)', paddingTop: 10 }}>
+            {desc.headline}
+          </p>
+
+          {/* Duties */}
+          <div>
+            <div style={{ fontSize: 9, fontWeight: 800, letterSpacing: '.1em', textTransform: 'uppercase', color: '#64748b', marginBottom: 6 }}>Key Responsibilities</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+              {desc.duties.map((d, i) => (
+                <div key={i} style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
+                  <span style={{
+                    flexShrink: 0, width: 18, height: 18, borderRadius: '50%',
+                    background: 'rgba(22,163,74,.15)', color: '#16a34a',
+                    fontSize: 9, fontWeight: 900, display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  }}>{i + 1}</span>
+                  <span style={{ fontSize: 11, color: '#334155', lineHeight: 1.5, fontWeight: 500 }}>{d}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Coaching tip */}
+          <div style={{ background: 'rgba(22,163,74,.1)', borderRadius: 8, padding: '8px 10px', borderLeft: '3px solid #16a34a' }}>
+            <div style={{ fontSize: 9, fontWeight: 800, letterSpacing: '.1em', textTransform: 'uppercase', color: '#16a34a', marginBottom: 3 }}>⚡ Coach Tip</div>
+            <p style={{ fontSize: 11, color: '#166534', fontWeight: 600, lineHeight: 1.5, margin: 0 }}>{desc.tips}</p>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

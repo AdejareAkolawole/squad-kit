@@ -12,6 +12,7 @@ export interface Player {
   x: number; // % from left
   y: number; // % from top
   onBench: boolean;
+  isSub?: boolean;
 }
 
 export interface FormationRow {

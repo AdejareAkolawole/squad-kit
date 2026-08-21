@@ -5,15 +5,18 @@ import PlayerToken from './PlayerToken';
 
 interface Props {
   players: Player[];
+  subs: Player[];
   selectedId: number | null;
   formation: string;
   kitPrimary: string;
   kitSecondary: string;
-  onSelect: (id: number) => void;
+  onSelect: (id: number, isSub?: boolean) => void;
   onMove: (id: number, x: number, y: number) => void;
+  onAddSub: () => void;
+  onRemoveSub: (id: number) => void;
 }
 
-export default function Pitch({ players, selectedId, formation, kitPrimary, kitSecondary, onSelect, onMove }: Props) {
+export default function Pitch({ players, subs, selectedId, formation, kitPrimary, kitSecondary, onSelect, onMove, onAddSub, onRemoveSub }: Props) {
   return (
     <div
       className="flex-1 flex items-center justify-center p-4 relative overflow-hidden"
@@ -113,32 +116,78 @@ export default function Pitch({ players, selectedId, formation, kitPrimary, kitS
         </div>
       </div>
 
-      {/* Bench strip */}
-      {players.some(p => p.onBench) && (
-        <div style={{
-          position: 'absolute', bottom: 12, left: '50%', transform: 'translateX(-50%)',
-          display: 'flex', alignItems: 'center', gap: 8,
-          background: 'rgba(0,0,0,.55)', backdropFilter: 'blur(8px)',
-          borderRadius: 12, padding: '6px 12px',
-          border: '1px solid rgba(255,255,255,.12)',
-          zIndex: 20,
-        }}>
-          <span style={{ fontSize: 9, fontWeight: 800, letterSpacing: '.12em', textTransform: 'uppercase', color: 'rgba(255,255,255,.5)', marginRight: 4 }}>BENCH</span>
-          {players.filter(p => p.onBench).map(p => (
+      {/* Subs bench */}
+      <div style={{
+        position: 'absolute', bottom: 10, left: '50%', transform: 'translateX(-50%)',
+        display: 'flex', alignItems: 'center', gap: 6,
+        background: 'rgba(0,0,0,.6)', backdropFilter: 'blur(10px)',
+        borderRadius: 14, padding: '6px 10px',
+        border: '1px solid rgba(255,255,255,.15)',
+        zIndex: 20,
+        maxWidth: '90%',
+        flexWrap: 'wrap',
+        justifyContent: 'center',
+      }}>
+        <span style={{ fontSize: 8, fontWeight: 800, letterSpacing: '.14em', textTransform: 'uppercase', color: 'rgba(255,255,255,.45)', marginRight: 2, whiteSpace: 'nowrap' }}>SUBS</span>
+
+        {/* Formation players moved to bench */}
+        {players.filter(p => p.onBench).map(p => (
+          <PlayerToken
+            key={p.id}
+            player={p}
+            selected={p.id === selectedId}
+            kitPrimary={kitPrimary}
+            kitSecondary={kitSecondary}
+            isGK={p.id === 0}
+            onClick={() => onSelect(p.id)}
+            onMove={onMove}
+            benchMode
+          />
+        ))}
+
+        {/* Dedicated sub players */}
+        {subs.map(p => (
+          <div key={p.id} style={{ position: 'relative' }}>
             <PlayerToken
-              key={p.id}
               player={p}
               selected={p.id === selectedId}
               kitPrimary={kitPrimary}
               kitSecondary={kitSecondary}
-              isGK={p.id === 0}
-              onClick={() => onSelect(p.id)}
+              isGK={false}
+              onClick={() => onSelect(p.id, true)}
               onMove={onMove}
               benchMode
             />
-          ))}
-        </div>
-      )}
+            {/* Remove sub button */}
+            <button
+              onClick={e => { e.stopPropagation(); onRemoveSub(p.id); }}
+              style={{
+                position: 'absolute', top: -5, right: -5,
+                width: 14, height: 14, borderRadius: '50%',
+                background: '#ef4444', border: '1.5px solid #fff',
+                color: '#fff', fontSize: 9, fontWeight: 900,
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                cursor: 'pointer', zIndex: 10, lineHeight: 1,
+              }}
+            >×</button>
+          </div>
+        ))}
+
+        {/* Add sub button */}
+        {subs.length < 9 && (
+          <button
+            onClick={onAddSub}
+            style={{
+              width: 34, height: 40, borderRadius: 8,
+              background: 'rgba(22,163,74,.25)',
+              border: '1.5px dashed rgba(22,163,74,.7)',
+              color: '#4ade80', fontSize: 20, fontWeight: 300,
+              cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
+              flexShrink: 0,
+            }}
+          >+</button>
+        )}
+      </div>
     </div>
   );
 }
