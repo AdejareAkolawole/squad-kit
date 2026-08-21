@@ -9,6 +9,7 @@ export interface Player {
   isInjured: boolean;
   goals: number;
   assists: number;
+  onBench: boolean;
   x: number; // % from left
   y: number; // % from top
   onBench: boolean;

@@ -91,7 +91,7 @@ export default function PlayerEditor({ player, kitPrimary, kitSecondary, onChang
           </label>
           <input
             className="w-full px-3 py-2 rounded-lg text-sm font-semibold transition-colors"
-            style={{ background: '#f8faf8', border: '1px solid #1e2d4a', color: '#0f172a', outline: 'none', fontFamily: 'inherit' }}
+            style={{ background: '#f8faf8', border: '1px solid #e2e8e2', color: '#0f172a', outline: 'none', fontFamily: 'inherit' }}
             placeholder="Enter full name…"
             value={player.name}
             onChange={e => update({ name: e.target.value })}
@@ -103,18 +103,18 @@ export default function PlayerEditor({ player, kitPrimary, kitSecondary, onChang
 
         {/* Jersey # and Role */}
         <div className="flex gap-2">
-          <div style={{ flex: '0 0 76px' }}>
+          <div style={{ flex: '0 0 80px' }}>
             <label className="flex items-center gap-1.5 mb-1.5" style={{ fontSize: 9, fontWeight: 700, letterSpacing: '.09em', textTransform: 'uppercase', color: '#64748b' }}>
-              # Jersey
+              # Jersey No.
             </label>
             <input
               type="number" min={1} max={99}
-              className="w-full px-3 py-2 rounded-lg text-sm font-bold text-center transition-colors"
-              style={{ background: '#f8faf8', border: '1px solid #1e2d4a', color: '#0f172a', outline: 'none', fontFamily: "'Bebas Neue', sans-serif", fontSize: 20, letterSpacing: 1 }}
+              className="w-full px-3 py-2 rounded-lg text-center transition-colors"
+              style={{ background: '#f0f7f0', border: '2px solid #16a34a', color: '#0f172a', outline: 'none', fontFamily: "'Bebas Neue', sans-serif", fontSize: 22, letterSpacing: 1, fontWeight: 900 }}
               value={player.number || player.id + 1}
               onChange={e => update({ number: Math.max(1, Math.min(99, Number(e.target.value) || 1)) })}
-              onFocus={e => (e.target.style.borderColor = '#16a34a')}
-              onBlur={e => (e.target.style.borderColor = '#e2e8e2')}
+              onFocus={e => (e.target.style.borderColor = '#14532d')}
+              onBlur={e => (e.target.style.borderColor = '#16a34a')}
             />
           </div>
           <div className="flex-1">
@@ -123,7 +123,7 @@ export default function PlayerEditor({ player, kitPrimary, kitSecondary, onChang
             </label>
             <select
               className="w-full px-3 py-2 rounded-lg text-sm font-semibold transition-colors"
-              style={{ background: '#f8faf8', border: '1px solid #1e2d4a', color: '#0f172a', outline: 'none', fontFamily: 'inherit' }}
+              style={{ background: '#f8faf8', border: '1px solid #e2e8e2', color: '#0f172a', outline: 'none', fontFamily: 'inherit' }}
               value={player.role}
               onChange={e => update({ role: e.target.value })}
             >
@@ -246,7 +246,7 @@ function StatBox({ label, icon, value, onChange }: {
   label: string; icon: React.ReactNode; value: number; onChange: (v: number) => void;
 }) {
   return (
-    <div className="flex-1 rounded-lg p-3 text-center" style={{ background: '#f8faf8', border: '1px solid #1e2d4a' }}>
+    <div className="flex-1 rounded-lg p-3 text-center" style={{ background: '#f8faf8', border: '1px solid #e2e8e2' }}>
       <div className="flex items-center justify-center gap-1 mb-2" style={{ fontSize: 9, fontWeight: 700, letterSpacing: '.08em', textTransform: 'uppercase', color: '#64748b' }}>
         {icon} {label}
       </div>

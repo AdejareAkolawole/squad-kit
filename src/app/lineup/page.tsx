@@ -16,6 +16,7 @@ import {
   Calendar04Icon,
   Location01Icon,
   User02Icon,
+  Settings01Icon,
 } from '@hugeicons/core-free-icons';
 
 export default function LineupPage() {
@@ -30,6 +31,7 @@ export default function LineupPage() {
   const [sidebarTab, setSidebarTab] = useState<'editor' | 'squad'>('editor');
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [mobileView, setMobileView] = useState<'pitch' | 'editor' | 'squad'>('pitch');
+  const [showMobileSettings, setShowMobileSettings] = useState(false);
 
   useEffect(() => {
     const seen = localStorage.getItem('squadkit-onboarded');
@@ -91,23 +93,30 @@ export default function LineupPage() {
   return (
     <>
       <style>{`
+        /* Desktop defaults */
         .sq-topbar-controls { display: flex; }
+        .sq-topbar-mobile { display: none; }
         .sq-sidebar { display: flex; }
         .sq-matchday { display: flex; }
         .sq-mobile-nav { display: none; }
         .sq-pitch-wrap { display: flex; }
         .sq-mobile-panel { display: none; }
         .sq-built-by { display: flex; }
+        .sq-mobile-settings-overlay { display: none; }
 
         @media (max-width: 767px) {
-          .sq-topbar-controls { display: none; }
-          .sq-sidebar { display: none; }
-          .sq-matchday { display: none; }
-          .sq-mobile-nav { display: flex !important; }
-          .sq-built-by { display: none; }
+          /* Hide desktop-only elements */
+          .sq-topbar-controls { display: none !important; }
+          .sq-topbar-mobile { display: flex !important; }
+          .sq-sidebar { display: none !important; }
+          .sq-matchday { display: none !important; }
+          .sq-built-by { display: none !important; }
 
+          /* Show mobile-only elements */
+          .sq-mobile-nav { display: flex !important; }
           .sq-pitch-wrap { display: ${mobileView === 'pitch' ? 'flex' : 'none'} !important; }
           .sq-mobile-panel { display: ${mobileView !== 'pitch' ? 'flex' : 'none'} !important; flex-direction: column; flex: 1; overflow: hidden; background: #fff; }
+          .sq-mobile-settings-overlay { display: ${showMobileSettings ? 'flex' : 'none'} !important; }
         }
       `}</style>
 
@@ -142,38 +151,32 @@ export default function LineupPage() {
             }}>
               <HugeiconsIcon icon={FootballIcon} size={17} strokeWidth={2} color="#fff" />
             </div>
-            <div>
-              <div style={{ fontFamily: "'Satoshi', system-ui", fontSize: 13, fontWeight: 900, color: '#0f172a', letterSpacing: -.3, lineHeight: 1 }}>
-                SquadKit
-              </div>
-              <div style={{ fontSize: 9, fontWeight: 700, color: '#16a34a', letterSpacing: '.05em', textTransform: 'uppercase', lineHeight: 1.4 }}>
-                Lineup Builder
-              </div>
+            {/* Brand text — hidden on very small screens via inline class */}
+            <div className="sq-brand-text">
+              <style>{`@media(max-width:767px){.sq-brand-text{display:none}}`}</style>
+              <div style={{ fontFamily: "'Satoshi', system-ui", fontSize: 13, fontWeight: 900, color: '#0f172a', letterSpacing: -.3, lineHeight: 1 }}>SquadKit</div>
+              <div style={{ fontSize: 9, fontWeight: 700, color: '#16a34a', letterSpacing: '.05em', textTransform: 'uppercase', lineHeight: 1.4 }}>Lineup Builder</div>
             </div>
-            <div style={{ width: 1, background: '#e2e8e2', height: 24, margin: '0 4px' }} />
-            <input
-              style={{
-                fontFamily: "'Satoshi', system-ui",
-                fontSize: 13,
-                letterSpacing: .2,
-                fontWeight: 800,
-                background: 'transparent',
-                border: 'none',
-                borderBottom: '2px solid #16a34a',
-                color: '#0f172a',
-                width: 110,
-                paddingBottom: 2,
-                outline: 'none',
-              }}
-              value={teamName}
-              onChange={e => setTeamName(e.target.value)}
-              maxLength={18}
-              placeholder="YOUR TEAM"
-            />
           </div>
 
-          {/* Controls — desktop only */}
+          {/* Desktop controls */}
           <div className="sq-topbar-controls" style={{ alignItems: 'center', height: '100%', overflowX: 'auto', flex: 1 }}>
+            {/* Team name — desktop */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '0 14px', borderRight: '1px solid #e2e8e2', height: '100%', flexShrink: 0 }}>
+              <input
+                style={{
+                  fontFamily: "'Satoshi', system-ui",
+                  fontSize: 13, letterSpacing: .2, fontWeight: 800,
+                  background: 'transparent', border: 'none',
+                  borderBottom: '2px solid #16a34a',
+                  color: '#0f172a', width: 120, paddingBottom: 2, outline: 'none',
+                }}
+                value={teamName}
+                onChange={e => setTeamName(e.target.value)}
+                maxLength={18}
+                placeholder="YOUR TEAM"
+              />
+            </div>
             {/* Size */}
             <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '0 12px', borderRight: '1px solid #e2e8e2', height: '100%', flexShrink: 0 }}>
               <span style={labelStyle}>Players</span>
@@ -211,21 +214,114 @@ export default function LineupPage() {
             </div>
           </div>
 
-          {/* Mobile quick controls (kit + formation) */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '0 12px', marginLeft: 'auto' }} className="sq-mobile-controls-inline">
-            <style>{`@media (min-width: 768px) { .sq-mobile-controls-inline { display: none !important; } }`}</style>
+          {/* ── MOBILE topbar right side ── */}
+          <div className="sq-topbar-mobile" style={{ flex: 1, alignItems: 'center', gap: 8, padding: '0 12px' }}>
+            <input
+              style={{
+                fontFamily: "'Satoshi', system-ui",
+                fontSize: 14, fontWeight: 800,
+                background: 'transparent',
+                border: 'none',
+                borderBottom: '2px solid #16a34a',
+                color: '#0f172a', flex: 1, paddingBottom: 2, outline: 'none',
+                minWidth: 0,
+              }}
+              value={teamName}
+              onChange={e => setTeamName(e.target.value)}
+              maxLength={18}
+              placeholder="YOUR TEAM"
+            />
+            {/* Formation badge */}
+            <div style={{
+              padding: '4px 10px', borderRadius: 8,
+              background: 'rgba(22,163,74,.1)',
+              border: '1.5px solid rgba(22,163,74,.3)',
+              fontSize: 12, fontWeight: 800, color: '#16a34a',
+              whiteSpace: 'nowrap', letterSpacing: .2,
+            }}>
+              {formation}
+            </div>
+            {/* Kit swatches */}
             <ColorSwatch color={kitPrimary} onChange={setKitPrimary} title="Primary" />
             <ColorSwatch color={kitSecondary} onChange={setKitSecondary} title="Secondary" />
-            <select style={{ ...selectStyle, fontSize: 12, padding: '4px 8px' }} value={formation} onChange={e => changeFormation(e.target.value)}>
-              {availableFormations.map(f => <option key={f} value={f}>{f}</option>)}
-            </select>
+            {/* Settings icon */}
+            <button
+              onClick={() => setShowMobileSettings(s => !s)}
+              style={{
+                width: 34, height: 34, borderRadius: 9,
+                background: showMobileSettings ? 'rgba(22,163,74,.12)' : '#f8faf8',
+                border: `1.5px solid ${showMobileSettings ? '#16a34a' : '#e2e8e2'}`,
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                cursor: 'pointer', flexShrink: 0,
+              }}
+            >
+              <HugeiconsIcon icon={Settings01Icon} size={16} strokeWidth={2} color={showMobileSettings ? '#16a34a' : '#64748b'} />
+            </button>
           </div>
         </div>
 
-        {/* ── MAIN ── */}
-        <div style={{ display: 'flex', flex: 1, overflow: 'hidden', minHeight: 0 }}>
+        {/* ── MOBILE SETTINGS DRAWER ── */}
+        <div
+          className="sq-mobile-settings-overlay"
+          style={{
+            position: 'absolute', top: 58, left: 0, right: 0, zIndex: 50,
+            background: '#fff',
+            borderBottom: '1px solid #e2e8e2',
+            boxShadow: '0 8px 32px rgba(0,0,0,.12)',
+            flexDirection: 'column',
+            gap: 0,
+          }}
+        >
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1, background: '#e2e8e2' }}>
+            {/* Players */}
+            <div style={{ background: '#fff', padding: '14px 16px' }}>
+              <div style={labelStyle}>Players</div>
+              <select style={{ ...selectStyle, width: '100%', marginTop: 6 }} value={size} onChange={e => { changeSize(Number(e.target.value)); setShowMobileSettings(false); }}>
+                {[4,5,6,7,8,9,10,11].map(n => <option key={n} value={n}>{n}v{n}</option>)}
+              </select>
+            </div>
+            {/* Formation */}
+            <div style={{ background: '#fff', padding: '14px 16px' }}>
+              <div style={labelStyle}>Formation</div>
+              <select style={{ ...selectStyle, width: '100%', marginTop: 6, fontWeight: 800 }} value={formation} onChange={e => { changeFormation(e.target.value); setShowMobileSettings(false); }}>
+                {availableFormations.map(f => <option key={f} value={f}>{f}</option>)}
+              </select>
+            </div>
+          </div>
+          {/* Reset */}
+          <div style={{ padding: '12px 16px', display: 'flex', gap: 10 }}>
+            <button onClick={() => { confirmReset(); setShowMobileSettings(false); }} style={{
+              flex: 1, padding: '10px', borderRadius: 8,
+              border: '1px solid #e2e8e2',
+              background: '#f8faf8', color: '#64748b',
+              fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit',
+              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
+            }}>
+              <HugeiconsIcon icon={Refresh01Icon} size={13} strokeWidth={2.5} /> Reset Squad
+            </button>
+            <button onClick={() => setShowMobileSettings(false)} style={{
+              flex: 1, padding: '10px', borderRadius: 8,
+              background: '#16a34a', color: '#fff',
+              border: 'none',
+              fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit',
+            }}>
+              Done
+            </button>
+          </div>
+        </div>
 
-          {/* Pitch — hidden on mobile when viewing editor/squad */}
+        {/* Overlay backdrop */}
+        {showMobileSettings && (
+          <div
+            onClick={() => setShowMobileSettings(false)}
+            style={{ position: 'fixed', inset: 0, zIndex: 45, background: 'rgba(0,0,0,.2)' }}
+          />
+        )}
+
+        {/* ── MAIN ── */}
+        <div style={{ display: 'flex', flex: 1, overflow: 'hidden', minHeight: 0, position: 'relative' }}>
+
+          {/* Pitch */}
           <div className="sq-pitch-wrap" style={{ flex: 1, minWidth: 0, overflow: 'hidden' }}>
             <Pitch
               players={players}
@@ -240,8 +336,7 @@ export default function LineupPage() {
 
           {/* Desktop sidebar */}
           <div className="sq-sidebar" style={{
-            width: 308,
-            minWidth: 290,
+            width: 308, minWidth: 290,
             background: '#ffffff',
             borderLeft: '1px solid #e2e8e2',
             flexDirection: 'column',
@@ -261,7 +356,7 @@ export default function LineupPage() {
             </div>
           </div>
 
-          {/* Mobile panel — editor or squad */}
+          {/* Mobile panel */}
           <div className="sq-mobile-panel">
             <div style={{ display: 'flex', flexShrink: 0, borderBottom: '1px solid #e2e8e2' }}>
               <SidebarTab active={mobileView === 'editor'} onClick={() => setMobileView('editor')}
@@ -315,10 +410,10 @@ export default function LineupPage() {
           paddingBottom: 'env(safe-area-inset-bottom)',
         }}>
           {([
-            { view: 'pitch', icon: <HugeiconsIcon icon={FootballIcon} size={20} strokeWidth={2} />, label: 'Pitch' },
-            { view: 'editor', icon: <HugeiconsIcon icon={PaintBoardIcon} size={20} strokeWidth={2} />, label: 'Player' },
-            { view: 'squad', icon: <HugeiconsIcon icon={User02Icon} size={20} strokeWidth={2} />, label: `Squad` },
-          ] as const).map(tab => (
+            { view: 'pitch' as const, icon: <HugeiconsIcon icon={FootballIcon} size={20} strokeWidth={2} />, label: 'Pitch' },
+            { view: 'editor' as const, icon: <HugeiconsIcon icon={PaintBoardIcon} size={20} strokeWidth={2} />, label: 'Player' },
+            { view: 'squad' as const, icon: <HugeiconsIcon icon={User02Icon} size={20} strokeWidth={2} />, label: 'Squad' },
+          ]).map(tab => (
             <button
               key={tab.view}
               onClick={() => setMobileView(tab.view)}
@@ -331,10 +426,7 @@ export default function LineupPage() {
                 color: mobileView === tab.view ? '#16a34a' : '#94a3b8',
                 cursor: 'pointer',
                 fontFamily: 'inherit',
-                fontSize: 10,
-                fontWeight: 700,
-                letterSpacing: '.06em',
-                textTransform: 'uppercase',
+                fontSize: 10, fontWeight: 700, letterSpacing: '.06em', textTransform: 'uppercase',
                 transition: 'color .15s',
               }}
             >
@@ -405,14 +497,14 @@ const mdInputStyle: React.CSSProperties = {
 
 function ColorSwatch({ color, onChange, title }: { color: string; onChange: (v: string) => void; title: string }) {
   return (
-    <div style={{ position: 'relative', cursor: 'pointer' }} title={title}>
+    <div style={{ position: 'relative', cursor: 'pointer', flexShrink: 0 }} title={title}>
       <input type="color" value={color} onChange={e => onChange(e.target.value)}
         style={{ position: 'absolute', inset: 0, opacity: 0, width: '100%', height: '100%', cursor: 'pointer' }} />
       <div style={{
-        width: 28, height: 28, borderRadius: '50%',
+        width: 26, height: 26, borderRadius: '50%',
         background: color,
-        border: '2.5px solid #1a2540',
-        boxShadow: `0 0 8px ${color}55`,
+        border: '2.5px solid #d1d5db',
+        boxShadow: `0 0 6px ${color}55`,
       }} />
     </div>
   );
